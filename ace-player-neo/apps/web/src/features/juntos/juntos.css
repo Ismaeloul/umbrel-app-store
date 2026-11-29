@@ -582,6 +582,20 @@
   object-fit: contain;
   background: #000;
 }
+/* El mismo punto que en el reproductor (player.css, «Color estable del vídeo»). */
+@media (hover: hover) and (pointer: fine) {
+  .juntos__stage::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 2px;
+    height: 2px;
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(1px);
+    backdrop-filter: blur(1px);
+  }
+}
 
 .juntos-chrome {
   position: absolute;
