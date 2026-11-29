@@ -2,6 +2,13 @@
 
 Las notas de cada version salen del campo `releaseNotes` del manifiesto tal y como se publicaron en la tienda. La version actual las lleva ademas en `umbrel-app.yml`; las anteriores solo viven aqui.
 
+## 1.1.9 (2026-11-29)
+
+Version 1.1.9. Reproductor en el ordenador: el color del video ya no cambia
+al aparecer y desaparecer los controles. En canales HDR (La 1 UHD) se veia
+palido sin controles y vivo con ellos; ahora se ve siempre vivo, que es el
+color bueno. Tambien en Ver juntos.
+
 ## 1.1.8 (2026-11-22)
 
 Version 1.1.8. Listas de canales: ya vale pegar el enlace de la carpeta del
