@@ -34,6 +34,25 @@
   object-fit: contain;
   background: transparent;
 }
+/* Color estable del vídeo en el ordenador (1.1.9). Sin nada encima, Chrome en Windows le pasa el
+   vídeo directamente a la gráfica (superposición por hardware), y la gráfica no convierte bien
+   una señal HDR (La 1 UHD es HLG BT.2020): colores pálidos. Con los controles a la vista, su
+   desenfoque obliga a Chrome a componer él el vídeo y lo convierte bien: colores vivos. Para que
+   no cambie al aparecer y desaparecer los controles, un punto de 2 px con desenfoque, siempre
+   puesto en una esquina, mantiene a Chrome componiendo. Solo con ratón: en el móvil no pasa. */
+@media (hover: hover) and (pointer: fine) {
+  .player-frame::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 2px;
+    height: 2px;
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(1px);
+    backdrop-filter: blur(1px);
+  }
+}
 /* Nunca los controles del sistema en línea (B-088): el reproductor es uno. */
 .player-video::-webkit-media-controls {
   display: none !important;
