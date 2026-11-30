@@ -18,7 +18,7 @@ services:
       PROXY_AUTH_ADD: "true"
 
   web:
-    image: ghcr.io/ismaeloul/osint:0.1.1
+    image: ghcr.io/ismaeloul/osint:0.1.1@sha256:49534eb89040c7bdbbd88a6a1d58b92e6a858b9bf624f3c385c32cfa8c2da3df
     container_name: ismaeloul-osint_web_1
     restart: unless-stopped
     init: true
