@@ -1,4 +1,4 @@
-﻿"""Tests de módulos sin red (respuestas simuladas)."""
+"""Tests de módulos sin red (respuestas simuladas)."""
 import asyncio
 
 import httpx

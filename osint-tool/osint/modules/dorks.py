@@ -1,4 +1,4 @@
-﻿"""Genera dorks (búsquedas avanzadas) para un objetivo.
+"""Genera dorks (búsquedas avanzadas) para un objetivo.
 
 * Plantillas curadas en data/dorks.json para dominio, email, username, nombre y teléfono.
 * Para dominios, opcionalmente la Google Hacking Database (GHDB) combinada con site:dominio.

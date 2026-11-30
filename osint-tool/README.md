@@ -1,4 +1,4 @@
-﻿# osint-tool
+# osint-tool
 
 Herramienta OSINT modular en Python. Solo usa **fuentes públicas y gratuitas** (sin API keys).
 

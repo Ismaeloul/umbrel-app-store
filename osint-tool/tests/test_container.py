@@ -1,4 +1,4 @@
-﻿"""Tests del modo servidor/contenedor (Umbrel)."""
+"""Tests del modo servidor/contenedor (Umbrel)."""
 from fastapi.testclient import TestClient
 
 from osint.core import config
