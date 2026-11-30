@@ -46,6 +46,18 @@ El QR de emparejado lleva, justo después de la dirección desde la que se ve el
 
 Consulta [SEGURIDAD.md](SEGURIDAD.md) para el modelo de confianza y los límites.
 
+## Compartir con un enlace
+
+Desde el explorador se puede crear un enlace para que otra persona descargue uno o varios archivos con su navegador, sin instalar nada (`src/share/`).
+
+- **El archivo se cifra aquí** (AES-256-GCM) y lo que sube es ilegible para el servicio. La clave va solo en la parte del enlace que el navegador no envía a ningún servidor (lo que sigue a `#`).
+- **Sale por Tor, siempre.** `CLOUD_TOR_PROXY` es la dirección del proxy SOCKS de Tor (`10.21.21.11:9050` en umbrelOS). Sin él no hay compartir, y si el proxy falla la subida falla: nunca se usa la conexión normal. El nombre del servicio lo resuelve Tor, y cada enlace usa un circuito distinto.
+- **El servicio es un [PrivateBin](https://privatebin.info)** con archivos adjuntos activados; por defecto, `https://privatebin.net/`. Se cambia en el panel, en Enlaces.
+- **En cada enlace caben 7 MB.** Un archivo va tal cual; varios, o una carpeta, van en un ZIP cuyas entradas no llevan fecha. Lo que no cabe en un enlace se reparte en varios, hasta cinco por vez.
+- **Caducidad** de una hora, un día o una semana, y opción de **un solo uso** (se destruye la primera vez que se abre).
+- **El enlace se enseña una vez.** El servidor guarda lo necesario para cancelarlo (borrarlo del servicio), pero no la clave ni el enlace.
+- Solo se puede usar desde el panel. La app del móvil y el puerto privado no llegan a estas rutas (`/panel/api/shares`).
+
 ## Metadatos
 
 Cuando termina de llegar un archivo, de un móvil o subido desde el explorador del panel, y antes de que aparezca en la carpeta, el servidor le quita los metadatos (`src/strip/`). Se enciende y se apaga en el panel, en Móviles → Metadatos; viene encendido.

@@ -57,6 +57,21 @@ export interface Receipt {
   metadata?: Stripped;
 }
 
+/** A link made in the panel. It can be cancelled with what is here, but not opened: the key is never kept. */
+export interface Share {
+  id: string;
+  /** The first few names, to recognise the link in the list. */
+  names: string[];
+  count: number;
+  size: number;
+  service: string;
+  pasteId: string;
+  deleteToken: string;
+  createdAt: number;
+  expiresAt: number;
+  burn: boolean;
+}
+
 interface State {
   schema: 1;
   devices: Device[];
@@ -64,6 +79,9 @@ interface State {
   addresses: string[];
   /** Remove the metadata of what the phones send. On unless it is false. */
   stripMetadata?: boolean;
+  /** The PrivateBin that links are uploaded to. Absent: the default one. */
+  shareService?: string;
+  shares?: Share[];
   uploads: Record<string, Upload>;
   receipts: Receipt[];
 }

@@ -3,7 +3,7 @@ id: ismaeloul-cloud
 category: files
 icon: "https://raw.githubusercontent.com/Ismaeloul/umbrel-app-store/main/ismaeloul-cloud/icon.svg"
 name: Cloud
-version: "0.1.1"
+version: "0.2.0"
 tagline: Manda archivos del móvil a tu Umbrel en dos toques
 description: >-
   Cloud sirve para una sola cosa: mandar archivos del móvil Android al Umbrel.
@@ -19,14 +19,19 @@ description: >-
   las fechas, el modelo del móvil, el autor y el programa. La imagen, el
   sonido y el texto no cambian. Se puede apagar desde el panel.
 
+  Desde el explorador puedes compartir archivos con un enlace que caduca.
+  El archivo se cifra en tu Umbrel y sale por Tor hacia un servicio que no
+  puede leerlo; quien recibe el enlace lo abre con su navegador.
+
   El móvil se empareja una vez escaneando un QR desde este panel. Desde aquí
   también ves los dispositivos emparejados, puedes revocarlos y descargar lo
   último que ha llegado.
 releaseNotes: >-
-  Cloud quita los metadatos de lo que mandan los móviles antes de guardarlo:
-  fotos, vídeos, audios, PDF y documentos de Office. Lo que no sabe limpiar se
-  guarda tal cual y sale marcado como «Con metadatos» en el explorador. Se
-  apaga y se enciende en Móviles → Metadatos.
+  Compartir con un enlace: desde el explorador, elige uno o varios archivos
+  y Cloud crea un enlace que caduca, opcionalmente de un solo uso. El archivo
+  se cifra en tu Umbrel y sale por Tor. Los enlaces vivos se ven y se cancelan
+  en Enlaces. Además, los ZIP que se descargan ya no llevan la fecha en que
+  llegó cada archivo.
 developer: Ismaeloul
 website: https://github.com/Ismaeloul/umbrel-app-store
 dependencies: []

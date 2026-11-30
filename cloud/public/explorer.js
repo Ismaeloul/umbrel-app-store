@@ -266,6 +266,7 @@ function actionMenu(entry) {
   if (entry.preview) options.append(entryAction('Vista previa', () => preview(entry)));
   options.append(
     entryAction(entry.kind === 'folder' ? 'Descargar (.zip)' : 'Descargar', () => download([entry])),
+    entryAction('Compartir', () => void shareDialog([entry])),
     entryAction('Mover', () => moveDialog([entry])),
     entryAction('Renombrar', () => nameDialog(entry)),
     entryAction('Borrar', () => trashDialog([entry])),
@@ -505,6 +506,177 @@ function trashDialog(entries) {
     });
 }
 
+const sharesApi = '/panel/api/shares';
+const expiries = [['1hour', 'Una hora'], ['1day', 'Un día'], ['1week', 'Una semana']];
+
+async function shares(method = 'GET', path = '', body) {
+  const response = await fetch(sharesApi + path, method === 'GET' ? {} : {
+    method, headers: { 'X-Cloud-Panel': '1', 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const failure = await response.json().catch(() => null);
+    throw new Error(failure?.error?.message ?? 'No se ha podido completar la acción.');
+  }
+  return response.status === 204 ? null : response.json();
+}
+
+function sharedNames(share) {
+  if (share.count === 1) return share.names[0];
+  return share.count + ' archivos: ' + share.names.join(', ') + (share.count > share.names.length ? '…' : '');
+}
+
+// El portapapeles moderno solo existe en páginas https, y el panel suele verse por http dentro de casa.
+async function copyText(field) {
+  try {
+    await navigator.clipboard.writeText(field.value);
+  } catch {
+    field.select();
+    document.execCommand('copy');
+  }
+}
+
+function createdLinks(links) {
+  const content = element('div', 'dialog-fields');
+  content.append(element('p', '', 'Cópialo ahora: Cloud no guarda el enlace y no podrá volver a enseñártelo.'));
+  for (const link of links) {
+    const item = element('div', 'share-item');
+    const field = element('input', 'dialog-input');
+    field.readOnly = true;
+    field.value = link.link;
+    field.setAttribute('aria-label', 'Enlace de ' + sharedNames(link));
+    field.addEventListener('focus', () => field.select());
+    const copy = control('Copiar', async () => {
+      await copyText(field);
+      copy.replaceChildren('Copiado');
+    }, 'explorer-primary');
+    const row = element('div', 'share-row');
+    row.append(field, copy);
+    item.append(element('strong', '', sharedNames(link)), row,
+      element('span', 'muted', sizeText(link.size) + ' · caduca el ' + dateFormat.format(link.expiresAt) + (link.burn ? ' · de un solo uso' : '')));
+    content.append(item);
+  }
+  content.append(element('p', 'muted', 'Quien tenga el enlace puede descargar el archivo. Puedes cancelarlo desde «Enlaces».'));
+  setupDialog(links.length === 1 ? 'Enlace creado' : links.length + ' enlaces creados', content, '', undefined);
+}
+
+async function shareDialog(entries) {
+  if (!entries.length) return;
+  const content = element('div', 'dialog-fields');
+  content.append(element('p', 'muted', 'Comprobando…'));
+  setupDialog('Compartir con un enlace', content, '', undefined);
+  let status;
+  try {
+    status = await shares();
+  } catch (error) {
+    content.replaceChildren(element('p', '', error.message));
+    return;
+  }
+  if (!dialog.open || !content.isConnected) return;
+  if (!status.enabled) {
+    content.replaceChildren(element('p', '', 'Compartir necesita salir por Tor, y este servidor no tiene un proxy de Tor configurado.'));
+    return;
+  }
+  const expire = element('select', 'dialog-input');
+  expire.id = 'share-expire';
+  for (const [value, label] of expiries) {
+    const option = element('option', '', label);
+    option.value = value;
+    expire.append(option);
+  }
+  expire.value = '1day';
+  const expireLabel = element('label', '', 'El enlace dura');
+  expireLabel.htmlFor = expire.id;
+  const burn = element('input');
+  burn.type = 'checkbox';
+  burn.id = 'share-burn';
+  const burnLabel = element('label', 'switch-row');
+  burnLabel.htmlFor = burn.id;
+  burnLabel.append(burn, element('span', '', 'De un solo uso: se destruye la primera vez que alguien lo abre'));
+  const body = element('div', 'dialog-fields');
+  body.append(
+    element('p', '', entries.length === 1 ? '«' + entries[0].name + '»' : entries.length + ' elementos, juntos en un .zip'),
+    expireLabel, expire, burnLabel,
+    element('p', 'muted', 'Se cifra en tu Umbrel y sale por Tor hacia ' + new URL(status.service).host +
+      ', que no puede leerlo. En cada enlace caben ' + numberFormat.format(status.linkBytes / 1e6) + ' MB; si hace falta, se reparte en varios.'),
+  );
+  setupDialog('Compartir con un enlace', body, 'Crear enlace', async () => {
+    const button = get('dialog-confirm');
+    button.textContent = 'Creando enlace…';
+    try {
+      const paths = withoutDescendants(entries.map(entry => entry.path));
+      const result = await shares('POST', '', { paths, expire: expire.value, burn: burn.checked });
+      selection.clear();
+      selectionActions();
+      createdLinks(result.links);
+    } catch (error) {
+      button.textContent = 'Crear enlace';
+      throw error;
+    }
+  });
+}
+
+async function sharedDialog() {
+  const content = element('div', 'dialog-fields');
+  content.append(element('p', 'muted', 'Cargando…'));
+  setupDialog('Enlaces compartidos', content, '', undefined);
+  const message = element('p', 'feedback');
+  message.setAttribute('role', 'status');
+  async function show(text = '') {
+    let status;
+    try {
+      status = await shares();
+    } catch (error) {
+      content.replaceChildren(element('p', '', error.message));
+      return;
+    }
+    if (!dialog.open || !content.isConnected) return;
+    content.replaceChildren();
+    if (!status.enabled) content.append(element('p', '', 'Compartir necesita salir por Tor, y este servidor no tiene un proxy de Tor configurado.'));
+    if (!status.shares.length) content.append(element('p', 'muted', 'No hay ningún enlace vivo.'));
+    for (const share of status.shares) {
+      const item = element('div', 'share-item');
+      const cancel = control('Cancelar enlace', async () => {
+        cancel.disabled = true;
+        try {
+          await shares('DELETE', '/' + share.id);
+          await show('Enlace cancelado.');
+        } catch (error) {
+          cancel.disabled = false;
+          message.textContent = error.message;
+        }
+      }, 'danger');
+      const row = element('div', 'share-row');
+      row.append(element('span', 'muted', sizeText(share.size) + ' · ' + share.host + ' · caduca el ' + dateFormat.format(share.expiresAt) +
+        (share.burn ? ' · de un solo uso' : '')), cancel);
+      item.append(element('strong', '', sharedNames(share)), row);
+      content.append(item);
+    }
+    const service = element('input', 'dialog-input');
+    service.id = 'share-service';
+    service.type = 'url';
+    service.value = status.service;
+    service.spellcheck = false;
+    const label = element('label', '', 'Servicio al que se suben (un PrivateBin con archivos adjuntos activados)');
+    label.htmlFor = service.id;
+    const save = control('Guardar servicio', async () => {
+      save.disabled = true;
+      try {
+        service.value = (await shares('PUT', '/service', { service: service.value })).service;
+        message.textContent = 'Servicio guardado. Los enlaces ya creados siguen donde estaban.';
+      } catch (error) {
+        message.textContent = error.message;
+      } finally {
+        save.disabled = false;
+      }
+    });
+    const row = element('div', 'share-row');
+    row.append(service, save);
+    message.textContent = text;
+    content.append(label, row, message);
+  }
+  await show();
+}
+
 const metadataLabels = { clean: 'Quitados', kept: 'Sin quitar: Cloud no sabe limpiar este archivo' };
 
 function keptMetadata() {
@@ -737,6 +909,8 @@ for (const mode of ['list', 'grid']) {
 }
 get('clear-selection').addEventListener('click', () => { selection.clear(); selectionActions(); });
 get('selection-download').addEventListener('click', () => download([...selection.values()]));
+get('selection-share').addEventListener('click', () => void shareDialog([...selection.values()]));
+get('shared-links').addEventListener('click', () => void sharedDialog());
 get('selection-move').addEventListener('click', () => moveDialog([...selection.values()]));
 get('selection-rename').addEventListener('click', () => { if (selection.size === 1) nameDialog(selection.values().next().value); });
 get('selection-trash').addEventListener('click', () => trashDialog([...selection.values()]));

@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import type { ConnectionOptions } from 'node:tls';
 import { loadIdentity } from './certificates.ts';
 import { APP, CONTRACT, type Config, MINUTE, TUS, VERSION } from './config.ts';
 import { Devices } from './devices.ts';
@@ -8,6 +9,7 @@ import { Panel } from './panel.ts';
 import { panelPeers } from './peers.ts';
 import { createPrivateChannel } from './private-channel.ts';
 import { Proxies } from './proxy.ts';
+import { Shares, SHARES_API } from './share/shares.ts';
 import { isFsError, StateStore } from './state.ts';
 import { UPLOADS_PATH, Uploads } from './uploads.ts';
 
@@ -41,6 +43,9 @@ export async function createCloudServer(config: Config, dependencies: {
   diskBytes?: () => bigint;
   /** Bytes that uploads must leave free. Defaults to max(5 GiB, 5 %) of the real disk, or to 0 when diskBytes is injected. */
   diskFloorBytes?: () => bigint;
+  /** For the tests of sharing: how to trust their stand-in service, and how not to wait between uploads. */
+  shareTls?: ConnectionOptions;
+  sharePause?: (ms: number) => Promise<unknown>;
 } = {}) {
   const now = dependencies.now ?? Date.now;
   const identity = await loadIdentity(config.dataDir);
@@ -60,6 +65,7 @@ export async function createCloudServer(config: Config, dependencies: {
   });
   await sweepTrash();
   const panel = new Panel(config, store, devices, identity.sha256);
+  const shares = new Shares(config.filesDir, store, config.torProxy, now, { tls: dependencies.shareTls, pause: dependencies.sharePause });
 
   function sweep(): void {
     try {
@@ -91,6 +97,10 @@ export async function createCloudServer(config: Config, dependencies: {
       if (path !== FILES_API + 'upload') limitRequestBody(req, res, PANEL_BODY_TIMEOUT);
       if (path.startsWith(FILES_API)) {
         await explorer.handle(req, res, path.slice(FILES_API.length));
+        return;
+      }
+      if (path === SHARES_API || path.startsWith(SHARES_API + '/')) {
+        await shares.handle(req, res, path);
         return;
       }
       await panel.handle(req, res, path);

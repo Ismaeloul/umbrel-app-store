@@ -22,7 +22,7 @@ services:
       PROXY_AUTH_WHITELIST: "/api/v1/*"
 
   web:
-    image: ghcr.io/ismaeloul/cloud:0.1.1@sha256:1192883e11ae440ac3f394b66d01a8ebf2953bbecdfc072db7e069a65c43fcd4
+    image: ghcr.io/ismaeloul/cloud:0.2.0
     container_name: ismaeloul-cloud_web_1
     restart: unless-stopped
     init: true
@@ -39,6 +39,9 @@ services:
       # pasarela de Umbrel: otra app de la red compartida de Docker no puede
       # entrar por detras saltandose el login (auditoria, RED-02).
       CLOUD_PANEL_PEERS: "auto"
+      # Para compartir con un enlace: el archivo, ya cifrado, sale por el Tor del
+      # Umbrel. Si estas variables no existen, compartir queda desactivado.
+      CLOUD_TOR_PROXY: "${TOR_PROXY_IP:-}:${TOR_PROXY_PORT:-}"
       TZ: "Europe/Madrid"
       CLOUD_FILES_DIR: "/files"
       CLOUD_DATA_DIR: "/data"

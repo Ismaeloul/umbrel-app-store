@@ -71,6 +71,12 @@ export interface ZipEntry {
   ino: bigint;
 }
 
+/**
+ * Every entry of a ZIP gets the same date, the earliest the format can hold, written in the old local-time field
+ * only: the real one would say when each file reached this server, and the modern field, in which time zone it is.
+ */
+export const ZIP_DATE = { mtime: new Date(1980, 0, 1), forceDosTimestamp: true };
+
 export async function serveZip(fs: ExplorerFs, res: ServerResponse, entries: ZipEntry[]): Promise<void> {
   const zip = new ZipFile();
   const output = zip.outputStream as Readable;
@@ -78,12 +84,11 @@ export async function serveZip(fs: ExplorerFs, res: ServerResponse, entries: Zip
   zip.on('error', error => output.destroy(error));
   res.once('close', () => active?.destroy());
   for (const entry of entries) {
-    const mtime = new Date(Math.max(Date.UTC(1980, 0), entry.modified));
     if (entry.folder) {
-      zip.addEmptyDirectory(entry.name + '/', { mtime });
+      zip.addEmptyDirectory(entry.name + '/', ZIP_DATE);
       continue;
     }
-    zip.addReadStreamLazy(entry.name, { mtime, size: entry.size }, callback => {
+    zip.addReadStreamLazy(entry.name, { ...ZIP_DATE, size: entry.size }, callback => {
       void (async () => {
         const { handle, stat } = await fs.openFile(entry.parts);
         if (res.destroyed || stat.dev !== entry.dev || stat.ino !== entry.ino || Number(stat.size) !== entry.size) {
