@@ -22,7 +22,7 @@ services:
       PROXY_AUTH_WHITELIST: "/api/v1/*"
 
   web:
-    image: ghcr.io/ismaeloul/cloud:0.2.0
+    image: ghcr.io/ismaeloul/cloud:0.2.0@sha256:696a78f930db316324da668c3f8bcd7faa9e1783dd1bfd5f70ab3f87908c0b1a
     container_name: ismaeloul-cloud_web_1
     restart: unless-stopped
     init: true
