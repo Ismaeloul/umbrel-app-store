@@ -12,7 +12,7 @@ import asyncio
 import json
 import re
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote, urlparse
 
 import httpx
 
@@ -186,12 +186,98 @@ async def run(target: str, client, full: bool = True) -> ModuleResult:
     if skipped:
         res.add("Resumen", f"{skipped} plataformas omitidas por protección anti-bot (captcha/Cloudflare)",
                 source="WhatsMyName")
-    res.add("Comprobación manual", "Plataformas que bloquean la comprobación automática (revisar a mano)",
-            {m["name"]: m["url"].format(quote(username)) for m in data["manual"]}, source="username")
+    await _protected(username, data["manual"], res, client)
     if full and found:
         res.add("Aviso", "Los resultados de WhatsMyName pueden incluir falsos positivos: verifica cada perfil",
                 source="username")
     return res
+
+
+# --------------------------------------------------------------------------- plataformas protegidas
+def profile_matcher(template: str, username: str):
+    """A partir de 'https://www.instagram.com/{}/' devuelve (host, función que dice si una URL es ESE perfil)."""
+    p = urlparse(template)
+    host = (p.hostname or "").removeprefix("www.")
+    segs = [s for s in p.path.split("/") if s]
+    idx = next((i for i, s in enumerate(segs) if "{}" in s), None)
+    if idx is None:
+        return host, None
+    expected = [s.lower() for s in segs[:idx]] + [segs[idx].replace("{}", username).lower()]
+
+    def match(url: str) -> bool:
+        u = urlparse(url)
+        h = (u.hostname or "").lower()
+        if not (h == host or h.endswith("." + host)):
+            return False
+        got = [unquote(s).lower() for s in u.path.split("/") if s]
+        return got[:len(expected)] == expected
+
+    return host, match
+
+
+async def _tiktok_oembed(username: str, client) -> dict | None:
+    """API pública oficial de TikTok para incrustar contenido: dice si el perfil existe y su nombre."""
+    r = await client.get("https://www.tiktok.com/oembed",
+                         params={"url": f"https://www.tiktok.com/@{quote(username)}"}, timeout=15)
+    if r.status_code == 200:
+        d = r.json()
+        return {"name": d.get("author_name"), "url": d.get("author_url")}
+    if r.status_code in (400, 404):
+        return {}
+    return None  # no se sabe
+
+
+async def _protected(username: str, manual: list[dict], res: ModuleResult, client) -> None:
+    """Instagram, X, TikTok, Facebook, LinkedIn... bloquean las comprobaciones directas.
+    Se comprueban por vías legítimas: la API oficial de oEmbed donde existe (TikTok) y, para el
+    resto, si los buscadores tienen indexado ese perfil (SearXNG)."""
+    from osint.core import search as search_mod
+    from osint.modules.profiles import clean_og_name
+
+    searx = await search_mod.available(client)
+    found: dict[str, str] = {}
+    pending: dict[str, str] = {}
+
+    async def check(m: dict):
+        url = m["url"].format(quote(username))
+        try:
+            if m["name"] == "TikTok":
+                info = await _tiktok_oembed(username, client)
+                if info:
+                    return m, url, info.get("url") or url, info.get("name"), "API oficial (oEmbed)"
+                if info == {}:
+                    return m, url, None, None, "no existe (API oficial)"
+            host, match = profile_matcher(m["url"], username)
+            if not searx or match is None:
+                return m, url, None, None, None
+            path = urlparse(m["url"]).path.split("{}")[0].strip("/")
+            site = host + ("/" + path if path else "")
+            for item in await search_mod.search(client, f'site:{site} "{username}"', max_results=10):
+                if match(item["url"]):
+                    title = re.split(r"\s+/\s+", item["title"])[0]
+                    return m, url, item["url"], clean_og_name(title, username, m["name"]), "indexado en buscadores"
+        except Exception:
+            return m, url, None, None, None
+        return m, url, None, None, "no indexado"
+
+    for m, url, hit, name, how in await asyncio.gather(*(check(m) for m in manual)):
+        if hit:
+            found[m["name"]] = hit
+            title = f"Cuenta encontrada en {m['name']}" + (f" · nombre visible: {name}" if name else "")
+            res.add("Perfiles", title, hit, severity="low", source=f"plataforma protegida · {how}", url=hit)
+            res.entity("account", f"{m['name']}: {username}", m["name"], platform=m["name"], username=username,
+                       url=hit, name=name)
+            if name:
+                res.entity("name", name, f"{m['name']} ({how})")
+        elif how and how.startswith("no existe"):
+            continue
+        else:
+            pending[m["name"]] = url
+
+    if pending:
+        note = ("No aparecen en los buscadores (puede que existan pero no estén indexadas): revisar a mano"
+                if searx else "Plataformas que bloquean la comprobación automática (revisar a mano)")
+        res.add("Comprobación manual", note, pending, source="username")
 
 
 PROFILE_LABELS = {"name": "nombre", "bio": "bio", "location": "ubicación", "website": "web", "company": "empresa",

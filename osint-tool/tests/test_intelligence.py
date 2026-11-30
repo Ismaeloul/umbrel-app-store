@@ -192,6 +192,47 @@ def test_operadores_site_filetype():
     assert m('"ana" -inurl:"x" (site:x.com OR site:twitter.com)', "https://twitter.com/ana")
 
 
+def test_url_de_perfil_exacta():
+    from osint.modules.username import profile_matcher
+    _, ig = profile_matcher("https://www.instagram.com/{}/", "Anag")
+    assert ig("https://www.instagram.com/anag/") and ig("https://instagram.com/ANAG/reels/")
+    assert not ig("https://www.instagram.com/anag_fan/") and not ig("https://www.instagram.com/p/xyz/")
+    host, li = profile_matcher("https://www.linkedin.com/in/{}", "ana-g")
+    assert host == "linkedin.com" and li("https://es.linkedin.com/in/ana-g") and not li("https://linkedin.com/company/ana-g")
+    _, yt = profile_matcher("https://www.youtube.com/@{}", "anag")
+    assert yt("https://www.youtube.com/@anag/videos") and not yt("https://www.youtube.com/watch?v=1")
+
+
+def test_plataformas_protegidas_por_buscador_y_oembed():
+    from osint.core.models import ModuleResult
+    from osint.modules import username as um
+
+    manual = [{"name": "Instagram", "url": "https://www.instagram.com/{}/"},
+              {"name": "TikTok", "url": "https://www.tiktok.com/@{}"},
+              {"name": "X / Twitter", "url": "https://x.com/{}"}]
+
+    def h(req):
+        if req.url.path == "/healthz":
+            return httpx.Response(200, text="OK")
+        if req.url.host == "www.tiktok.com":
+            return httpx.Response(200, json={"author_name": "Ana TT", "author_url": "https://www.tiktok.com/@anag"})
+        q = req.url.params.get("q", "")
+        if "instagram.com" in q:
+            return httpx.Response(200, json={"results": [
+                {"title": "Fan de anag (@anag_fan) • Instagram", "url": "https://www.instagram.com/anag_fan/"},
+                {"title": "Ana García (@anag) • Instagram photos and videos", "url": "https://www.instagram.com/anag/"}]})
+        return httpx.Response(200, json={"results": []})                    # X: no indexado
+
+    res = ModuleResult("username", "anag")
+    run(lambda c: um._protected("anag", manual, res, c), h)
+    titles = [f.title for f in res.findings]
+    assert "Cuenta encontrada en Instagram · nombre visible: Ana García" in titles
+    assert "Cuenta encontrada en TikTok · nombre visible: Ana TT" in titles
+    pending = next(f for f in res.findings if f.category == "Comprobación manual")
+    assert list(pending.value) == ["X / Twitter"] and "puede que existan" in pending.title
+    assert {"type": "name", "value": "Ana García", "source": "Instagram (indexado en buscadores)"} in res.entities
+
+
 def test_social_username():
     assert social_username("https://www.linkedin.com/in/ana-garcia") == ("LinkedIn", "ana-garcia")
     assert social_username("https://x.com/ana_tw/status/1") == ("X / Twitter", "ana_tw")

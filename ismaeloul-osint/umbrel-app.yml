@@ -3,7 +3,7 @@ id: ismaeloul-osint
 category: developer
 icon: "https://raw.githubusercontent.com/Ismaeloul/umbrel-app-store/main/ismaeloul-osint/icon.svg"
 name: OSINT Tool
-version: "0.1.0"
+version: "0.1.1"
 tagline: Mide tu huella digital con fuentes públicas
 description: >-
   Herramienta OSINT para investigar con fuentes públicas: dominios, IPs, emails,
@@ -21,8 +21,11 @@ description: >-
   sobre objetivos que tengas permiso para investigar. El historial y las API
   keys opcionales se guardan en el Umbrel.
 releaseNotes: >-
-  Primera versión para Umbrel: interfaz web, ficha de la persona, pivotado
-  automático y búsqueda automática con SearXNG incluido.
+  Las plataformas que bloquean las comprobaciones (Instagram, X, Facebook,
+  LinkedIn, YouTube, Twitch, Threads, Pinterest, TryHackMe) ya se comprueban
+  solas: si los buscadores tienen indexado el perfil exacto aparece como
+  encontrado, con el nombre visible, y entra en la ficha de la persona. TikTok
+  se comprueba con su API oficial. Las no indexadas quedan para revisar a mano.
 developer: Ismaeloul
 website: https://github.com/Ismaeloul/umbrel-app-store
 dependencies: []
