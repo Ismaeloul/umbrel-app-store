@@ -878,8 +878,10 @@ test('el explorador rechaza rutas absolutas, escapes, nombres internos y disposi
   const outside = join(f.filesDir, '..', 'secreto.txt');
   await writeFile(outside, 'intacto');
   await writeFile(join(f.filesDir, 'local.txt'), 'local');
-  const hostile = ['../secreto.txt', '/secreto.txt', 'C:/secreto.txt', 'dir\\..\\secreto.txt',
-    '.subiendo', '.PAPELERA/entrada', 'NUL.txt', '.papelera. '];
+  // «C:» solo es una unidad en Windows. En Linux los dos puntos son un carácter más (explorer-fs.ts, windowsOnly):
+  // esa ruta nombra una carpeta dentro de la raíz y da 404, no 400.
+  const hostile = ['../secreto.txt', '/secreto.txt', ...(process.platform === 'win32' ? ['C:/secreto.txt'] : []),
+    'dir\\..\\secreto.txt', '.subiendo', '.PAPELERA/entrada', 'NUL.txt', '.papelera. '];
   for (const path of hostile) {
     for (const route of ['list', 'preview', 'download', 'zip']) {
       assert.equal((await f.send(fileUrl(route, { path, q: 'secreto' }))).status, 400, route + ' ' + path);
