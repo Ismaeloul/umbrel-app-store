@@ -115,6 +115,8 @@ interface Item {
   size: number | null;
   modified: number;
   deviceName?: string;
+  /** Whether the metadata of a file a phone sent was removed. */
+  metadata?: 'clean' | 'kept';
   preview?: string;
 }
 
@@ -185,18 +187,20 @@ export class Explorer {
     const direction = queryValue(query, 'direction', 'asc');
     if (!['name', 'date', 'size'].includes(order) || !['asc', 'desc'].includes(direction)) throw badRequest('Orden no válido.');
     const devices = new Map(this.state.current.receipts.map(receipt =>
-      [receipt.identity.dev + ':' + receipt.identity.ino + ':' + receipt.size, receipt.deviceName]));
+      [receipt.identity.dev + ':' + receipt.identity.ino + ':' + receipt.size, receipt]));
     const entries: Item[] = [];
     for await (const item of this.walk(parts, Boolean(search), () => res.destroyed)) {
       const name = item.parts.at(-1)!;
       if (search && !searchKey(name).includes(search)) continue;
       const file = item.stat.isFile();
+      const receipt = file ? devices.get(item.stat.dev + ':' + item.stat.ino + ':' + item.stat.size) : undefined;
       entries.push({
         name, path: item.parts.join('/'),
         kind: item.stat.isDirectory() ? 'folder' : file ? 'file' : 'link',
         size: file ? Number(item.stat.size) : null,
         modified: Number(item.stat.mtimeMs),
-        deviceName: file ? devices.get(item.stat.dev + ':' + item.stat.ino + ':' + item.stat.size) : undefined,
+        deviceName: receipt?.deviceName,
+        metadata: receipt?.metadata,
         preview: file ? previewType(name)?.[0] : undefined,
       });
     }

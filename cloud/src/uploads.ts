@@ -10,11 +10,13 @@ import { DAY, MINUTE, TUS } from './config.ts';
 import { encodeFilename, sanitizeFilename, withCopyNumber } from './filename.ts';
 import { acceptBody, badRequest, HttpError, notFound, storageError, uintHeader, unauthorized } from './http.ts';
 import { type Device, type StateStore, type Upload, isFsError, syncDirectory } from './state.ts';
+import { stripMetadata } from './strip/index.ts';
 
 export const UPLOADS_PATH = '/api/v1/uploads';
 export const ID_PATTERN = '[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}';
 const uploadRoute = new RegExp('^' + UPLOADS_PATH + '/(' + ID_PATTERN + ')$');
 const partialPattern = new RegExp('^(' + ID_PATTERN + ')\\.part$');
+const cleanCopyPattern = new RegExp('^(' + ID_PATTERN + ')\\.limpio$');
 const COMPLETE_RETENTION = DAY;
 const PARTIAL_RETENTION = 7 * DAY;
 const UNSTARTED_RETENTION = 60 * MINUTE;
@@ -189,6 +191,9 @@ export class Uploads {
     for (const name of readdirSync(this.partialDir)) {
       const id = partialPattern.exec(name)?.[1];
       if (id && !this.store.current.uploads[id]) removeFile(join(this.partialDir, name));
+      // A clean copy that was never put in place: the removal of metadata was interrupted.
+      const copyOf = cleanCopyPattern.exec(name)?.[1];
+      if (copyOf && !this.locks.has(copyOf)) removeFile(join(this.partialDir, name));
     }
   }
 
@@ -292,7 +297,8 @@ export class Uploads {
   private finish(upload: Upload): Upload {
     const partial = this.partialPath(upload.id);
     const source = fileStat(partial);
-    if (!source.isFile() || source.size !== BigInt(upload.length)) {
+    // Removing metadata changes the size, so from then on the state no longer says what it must be.
+    if (!source.isFile() || (upload.strip === undefined && source.size !== BigInt(upload.length))) {
       throw new Error('El tamaño del archivo parcial no coincide con el estado.');
     }
     let copy = 1;
@@ -328,8 +334,10 @@ export class Uploads {
       entry.finalName = name;
       entry.completedAt = completedAt;
       state.receipts.unshift({
-        id: entry.id, name, size: entry.length, deviceName: entry.deviceName, receivedAt: completedAt,
+        id: entry.id, name, size: Number(source.size), deviceName: entry.deviceName, receivedAt: completedAt,
         identity: { dev: String(source.dev), ino: String(source.ino) },
+        // An interrupted removal counts as not done.
+        ...(entry.strip ? { metadata: entry.strip === 'clean' ? 'clean' as const : 'kept' as const } : {}),
       });
       state.receipts.length = Math.min(state.receipts.length, RECEIPTS_LIMIT);
       // Keep only the newest confirmations of this device, so they cannot pile up in the state for 24 hours.
@@ -415,7 +423,18 @@ export class Uploads {
       entry.offset = position;
       return entry;
     });
-    const result = position === upload.length ? this.finish(next) : next;
+    let ready = next;
+    if (position === upload.length && upload.length > 0 && this.store.current.stripMetadata !== false) {
+      // The file is complete and still out of sight in `.subiendo`: it is cleaned before it gets its name.
+      this.store.update(state => { state.uploads[upload.id].strip = 'pending'; });
+      const stripped = await stripMetadata(this.partialPath(upload.id), upload.name, join(this.partialDir, upload.id + '.limpio'));
+      ready = this.store.update(state => {
+        const entry = state.uploads[upload.id];
+        entry.strip = stripped;
+        return entry;
+      });
+    }
+    const result = position === upload.length ? this.finish(ready) : next;
     if (!requestFailed && !res.destroyed) {
       this.setFinalHeader(res, result);
       res.writeHead(204, { 'Upload-Offset': position }).end();

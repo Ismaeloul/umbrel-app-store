@@ -137,7 +137,7 @@ export class Panel {
       return;
     }
     if (req.method === 'GET' && path === '/panel/api/state') {
-      const { devices, addresses, receipts, code } = this.store.current;
+      const { devices, addresses, receipts, code, stripMetadata } = this.store.current;
       json(res, 200, {
         appName: APP_NAME,
         serverName: this.config.serverName,
@@ -145,6 +145,7 @@ export class Panel {
         pairExpiresAt: code && !code.burned ? code.expiresAt : null,
         pairBurned: Boolean(code?.burned),
         addresses,
+        stripMetadata: stripMetadata !== false,
         devices: devices.map(({ id, name, createdAt, lastUsedAt, clientCertSha256 }) => ({
           id, name, createdAt, lastUsedAt, certFingerprint: clientCertSha256?.slice(0, 16) ?? null,
         })),
@@ -171,8 +172,14 @@ export class Panel {
     }
     if (req.method === 'PUT' && path === '/panel/api/settings') {
       checkMutation(req);
-      const { addresses } = await readJson(req, res);
-      if (!Array.isArray(addresses)) throw badRequest('Indica una lista de direcciones.');
+      const { addresses, stripMetadata } = await readJson(req, res);
+      // The switch for metadata is saved on its own, without touching the addresses.
+      if (addresses === undefined && typeof stripMetadata === 'boolean') {
+        this.store.update(state => { state.stripMetadata = stripMetadata; });
+        json(res, 200, { stripMetadata });
+        return;
+      }
+      if (!Array.isArray(addresses) || stripMetadata !== undefined) throw badRequest('Indica una lista de direcciones.');
       const normalized = [...new Set(addresses.map(address => normalizeAddress(address)))];
       const roomForVisibleHost = 'x'.repeat(MAX_ADDRESS_LENGTH - ':65535'.length) + ':65535';
       checkQrLength(pairUri(this.config.serverName, '000000', this.fingerprint, PLACEHOLDER_K,

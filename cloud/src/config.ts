@@ -6,7 +6,7 @@ import { parseProxyIps } from './proxy.ts';
 export const APP = 'cloud';
 export const APP_NAME = 'Cloud';
 export const CONTRACT = 1;
-export const VERSION = '0.1.0';
+export const VERSION = '0.1.1';
 export const TUS = '1.0.0';
 export const MINUTE = 60_000;
 export const DAY = 24 * 60 * MINUTE;

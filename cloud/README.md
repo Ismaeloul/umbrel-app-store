@@ -45,3 +45,15 @@ Si tras desplegar el panel no carga, mira en el registro la línea «El puerto d
 El QR de emparejado lleva, justo después de la dirección desde la que se ve el panel, `https://<mismo host>:<CLOUD_TLS_PUBLIC_PORT o CLOUD_TLS_PORT>`, para que el móvil use el canal privado también dentro de casa. No aparece si el canal privado está desactivado. Los valores exactos del emparejado por QR están en [VECTORES-EMPAREJADO.md](VECTORES-EMPAREJADO.md).
 
 Consulta [SEGURIDAD.md](SEGURIDAD.md) para el modelo de confianza y los límites.
+
+## Metadatos
+
+Cuando un móvil termina de mandar un archivo, y antes de que aparezca en la carpeta, el servidor le quita los metadatos (`src/strip/`). Se enciende y se apaga en el panel, en Móviles → Metadatos; viene encendido.
+
+- **Nada se decodifica ni se vuelve a comprimir.** La imagen, el sonido y el texto quedan byte a byte como llegaron. En vídeo, HEIC y PDF ni siquiera se mueve nada de sitio: lo que es metadato se tacha donde está.
+- **Fotos** (JPEG, PNG, WebP, GIF, HEIC, AVIF): se van EXIF, XMP, IPTC, comentarios, miniaturas y lo que haya detrás del final de la imagen. Se conservan el perfil de color y la orientación, para que la foto no salga tumbada.
+- **Vídeo y audio** (MP4, MOV, M4A, 3GP, MP3, AAC, FLAC, Ogg Opus y Vorbis, WAV): se van las etiquetas, la ubicación, las carátulas, las fechas de creación y las pistas de metadatos.
+- **Documentos** (PDF, Word, Excel, PowerPoint, OpenDocument): se van título, autor, programa, fechas y XMP. No se tocan los nombres que haya dentro del propio documento (comentarios, control de cambios).
+- **Lo demás** se guarda tal cual, y el explorador lo marca como «Con metadatos». Lo mismo si el archivo está cifrado, dañado, o es más grande de lo que cabe en memoria (fotos de más de 64 MiB, PDF de más de 32 MiB).
+- En una foto «Ultra HDR» o «en movimiento», el mapa de ganancia y el vídeo que van pegados detrás de la imagen se pierden: queda la foto normal.
+- Solo se limpia lo que mandan los móviles. Lo que se sube desde el navegador con el explorador se guarda como está.

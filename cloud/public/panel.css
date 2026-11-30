@@ -151,6 +151,9 @@ p, label { overflow-wrap: anywhere; }
 .devices-card { grid-area: devices; }
 .receipts-card { grid-area: receipts; }
 .settings-card { grid-area: settings; }
+.second-heading { margin-block-start: var(--space-4, 24px); }
+.switch-row { display: flex; align-items: flex-start; gap: 10px; margin-block-start: var(--space-3); color: var(--color-on-surface); cursor: pointer; }
+.switch-row input { inline-size: 18px; block-size: 18px; margin: 1px 0 0; flex: none; accent-color: var(--color-primary, currentColor); }
 
 button, .download, textarea { font: inherit; }
 button, .download {

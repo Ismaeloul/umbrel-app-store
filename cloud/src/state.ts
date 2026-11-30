@@ -3,6 +3,7 @@ import {
   closeSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { dirname, join } from 'node:path';
+import type { Stripped } from './strip/index.ts';
 
 export interface Device {
   id: string;
@@ -41,6 +42,8 @@ export interface Upload {
   pendingName?: string;
   finalName?: string;
   completedAt?: number;
+  /** Set once the whole file is here and its metadata is being, or has been, removed. Its size may no longer be `length`. */
+  strip?: 'pending' | Stripped;
 }
 
 export interface Receipt {
@@ -50,6 +53,8 @@ export interface Receipt {
   deviceName: string;
   receivedAt: number;
   identity: { dev: string; ino: string };
+  /** Absent for files received while the removal of metadata was off, or before it existed. */
+  metadata?: Stripped;
 }
 
 interface State {
@@ -57,6 +62,8 @@ interface State {
   devices: Device[];
   code: PairCode | null;
   addresses: string[];
+  /** Remove the metadata of what the phones send. On unless it is false. */
+  stripMetadata?: boolean;
   uploads: Record<string, Upload>;
   receipts: Receipt[];
 }

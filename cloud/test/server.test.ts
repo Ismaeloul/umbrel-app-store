@@ -208,7 +208,7 @@ test('ping público con la versión y el nombre configurado', async t => {
   const res = await f.send(api + '/ping');
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), {
-    app: 'cloud', contract: 1, version: '0.1.0', serverName: 'Umbrel de prueba',
+    app: 'cloud', contract: 1, version: '0.1.1', serverName: 'Umbrel de prueba',
   });
 });
 

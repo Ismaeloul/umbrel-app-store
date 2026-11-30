@@ -208,6 +208,7 @@ a.file-name:hover, button.file-name:hover { color: var(--color-primary); text-de
 }
 .mobile-meta { display: none; }
 .file-size { font-family: var(--font-mono); }
+.metadata-chip { display: inline-block; margin-block-start: 2px; padding: 1px 6px; border-radius: var(--radius-full); border: 1px solid var(--color-outline-variant, currentColor); font-size: 0.75rem; }
 .device-chip { display: inline-block; padding: 2px 6px; border-radius: var(--radius-full); background: var(--color-surface-container-high); }
 .file-badge, .empty-symbol {
   display: inline-grid;

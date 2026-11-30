@@ -2,6 +2,7 @@ const api = '/panel/api';
 const byId = id => document.getElementById(id);
 const settings = byId('settings');
 const addresses = byId('addresses');
+const stripMetadata = byId('strip-metadata');
 const pairDetails = byId('pair-details');
 const pairTime = byId('pair-time');
 const pairStatus = byId('pair-status');
@@ -110,6 +111,8 @@ async function refresh() {
       document.title = state.appName;
       byId('server-name').textContent = state.serverName;
       addresses.value = state.addresses.join('\n');
+      stripMetadata.checked = state.stripMetadata;
+      stripMetadata.disabled = false;
       feedback('devices-empty', 'Aún no hay dispositivos emparejados.');
       initialized = true;
     }
@@ -176,6 +179,22 @@ settings.addEventListener('submit', event => {
     const saved = await call('/settings', 'PUT', { addresses: addresses.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean) });
     addresses.value = saved.addresses.join('\n');
     feedback('settings-status', 'Direcciones guardadas.');
+  });
+});
+
+stripMetadata.addEventListener('change', () => {
+  const wanted = stripMetadata.checked;
+  void action(stripMetadata, 'metadata-status', async () => {
+    try {
+      const saved = await call('/settings', 'PUT', { stripMetadata: wanted });
+      stripMetadata.checked = saved.stripMetadata;
+      feedback('metadata-status', saved.stripMetadata
+        ? 'A partir de ahora se quitan los metadatos.'
+        : 'A partir de ahora los archivos se guardan como llegan.');
+    } catch (error) {
+      stripMetadata.checked = !wanted;
+      throw error;
+    }
   });
 });
 

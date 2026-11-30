@@ -315,6 +315,7 @@ function listView() {
     const location = entry.path.split('/').slice(0, -1).join('/');
     if (search.value.trim() && location !== currentPath) description.append(element('span', 'row-location', location || 'Home/Cloud'));
     description.append(element('span', 'mobile-meta', [sizeText(entry.size), dateFormat.format(entry.modified), entry.deviceName].filter(Boolean).join(' · ')));
+    if (entry.metadata === 'kept') description.append(keptMetadata());
     name.append(badge(fileType(entry)), description);
     const size = row.insertCell();
     size.className = 'file-size desktop-meta';
@@ -504,6 +505,14 @@ function trashDialog(entries) {
     });
 }
 
+const metadataLabels = { clean: 'Quitados', kept: 'Sin quitar: Cloud no sabe limpiar este archivo' };
+
+function keptMetadata() {
+  const chip = element('span', 'metadata-chip', 'Con metadatos');
+  chip.title = 'Cloud no sabe quitar los metadatos de este archivo y lo ha guardado como llegó.';
+  return chip;
+}
+
 function preview(entry) {
   if (!entry.preview) return;
   const layout = element('div', 'preview-layout');
@@ -513,7 +522,7 @@ function preview(entry) {
   const description = element('dl');
   for (const [label, value] of [
     ['Tipo', typeLabels[entry.preview]], ['Tamaño', sizeText(entry.size)], ['Fecha', dateFormat.format(entry.modified)],
-    ['Dispositivo', entry.deviceName ?? '—'], ['Carpeta', entry.path.split('/').slice(0, -1).join('/') || 'Home/Cloud'],
+    ['Dispositivo', entry.deviceName ?? '—'], ['Metadatos', metadataLabels[entry.metadata] ?? '—'], ['Carpeta', entry.path.split('/').slice(0, -1).join('/') || 'Home/Cloud'],
   ]) description.append(element('dt', '', label), element('dd', '', value));
   const actions = element('div', 'preview-actions');
   actions.append(
