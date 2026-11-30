@@ -48,7 +48,7 @@ Consulta [SEGURIDAD.md](SEGURIDAD.md) para el modelo de confianza y los límites
 
 ## Metadatos
 
-Cuando un móvil termina de mandar un archivo, y antes de que aparezca en la carpeta, el servidor le quita los metadatos (`src/strip/`). Se enciende y se apaga en el panel, en Móviles → Metadatos; viene encendido.
+Cuando termina de llegar un archivo, de un móvil o subido desde el explorador del panel, y antes de que aparezca en la carpeta, el servidor le quita los metadatos (`src/strip/`). Se enciende y se apaga en el panel, en Móviles → Metadatos; viene encendido.
 
 - **Nada se decodifica ni se vuelve a comprimir.** La imagen, el sonido y el texto quedan byte a byte como llegaron. En vídeo, HEIC y PDF ni siquiera se mueve nada de sitio: lo que es metadato se tacha donde está.
 - **Fotos** (JPEG, PNG, WebP, GIF, HEIC, AVIF): se van EXIF, XMP, IPTC, comentarios, miniaturas y lo que haya detrás del final de la imagen. Se conservan el perfil de color y la orientación, para que la foto no salga tumbada.
@@ -56,4 +56,4 @@ Cuando un móvil termina de mandar un archivo, y antes de que aparezca en la car
 - **Documentos** (PDF, Word, Excel, PowerPoint, OpenDocument): se van título, autor, programa, fechas y XMP. No se tocan los nombres que haya dentro del propio documento (comentarios, control de cambios).
 - **Lo demás** se guarda tal cual, y el explorador lo marca como «Con metadatos». Lo mismo si el archivo está cifrado, dañado, o es más grande de lo que cabe en memoria (fotos de más de 64 MiB, PDF de más de 32 MiB).
 - En una foto «Ultra HDR» o «en movimiento», el mapa de ganancia y el vídeo que van pegados detrás de la imagen se pierden: queda la foto normal.
-- Solo se limpia lo que mandan los móviles. Lo que se sube desde el navegador con el explorador se guarda como está.
+- Lo que se sube desde el explorador se apunta como recibido de «Navegador», para poder marcar lo que no se pudo limpiar. Lo que se copia a la carpeta por otro camino (Files de Umbrel, una carpeta compartida) no pasa por aquí.

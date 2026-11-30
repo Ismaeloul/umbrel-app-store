@@ -414,7 +414,7 @@ test('lo que no se sabe limpiar se guarda idéntico, y el texto sin más no tien
   assert.equal((await strip(t, 'nota.txt', bytes('a\0b'))).result, 'kept');
 });
 
-test('de punta a punta: lo que manda el móvil se guarda limpio, el panel lo dice y el interruptor lo apaga', async t => {
+test('de punta a punta: lo que manda el móvil o se sube desde el panel se guarda limpio, el panel lo dice y el interruptor lo apaga', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'cloud-metadatos-e2e-'));
   const filesDir = join(directory, 'files');
   const dataDir = join(directory, 'data');
@@ -492,12 +492,33 @@ test('de punta a punta: lo que manda el móvil se guarda limpio, el panel lo dic
   assert.equal(receipt.size, clean.length);
   assert.deepEqual(Buffer.from(await (await fetch(base + '/panel/api/receipts/' + receipt.id + '/download')).arrayBuffer()), clean);
 
+  // Lo que se sube desde el explorador del panel pasa por la misma limpieza y queda apuntado como «Navegador».
+  const web = (name: string, data: Buffer, path = '') => fetch(base + '/panel/api/files/upload?' + new URLSearchParams({ path, name }), {
+    method: 'POST', headers: { 'X-Cloud-Panel': '1' }, body: new Uint8Array(data),
+  });
+  await mkdir(join(filesDir, 'Viajes'));
+  const uploaded = await web('playa.jpg', photo, 'Viajes');
+  assert.deepEqual([uploaded.status, await uploaded.json()], [201, { name: 'playa.jpg' }]);
+  assert.equal((await web('copia.exe', unknown)).status, 201);
+  assert.deepEqual(await readFile(join(filesDir, 'Viajes', 'playa.jpg')), clean);
+  assert.deepEqual(await readFile(join(filesDir, 'copia.exe')), unknown);
+  assert.deepEqual(await readdir(join(filesDir, '.subiendo')), []);
+  const inFolder = ((await (await fetch(base + '/panel/api/files/list?path=Viajes')).json()) as {
+    entries: { name: string; size: number; deviceName?: string; metadata?: string }[];
+  }).entries;
+  assert.deepEqual(inFolder.map(({ name, size, deviceName, metadata }) => [name, size, deviceName, metadata]),
+    [['playa.jpg', clean.length, 'Navegador', 'clean']]);
+  assert.equal((await listed()).find(entry => entry.name === 'copia.exe')!.metadata, 'kept');
+
   // Apagado: todo se guarda como llega y ya no se marca nada.
   const off = await fetch(base + '/panel/api/settings', { method: 'PUT', headers: panelHeaders, body: JSON.stringify({ stripMetadata: false }) });
   assert.deepEqual([off.status, await off.json()], [200, { stripMetadata: false }]);
   assert.equal(await send('foto.jpg', photo), 'foto (2).jpg');
   assert.deepEqual(await readFile(join(filesDir, 'foto (2).jpg')), photo);
   assert.equal((await listed()).find(entry => entry.name === 'foto (2).jpg')!.metadata, undefined);
+  assert.equal((await web('tal cual.jpg', photo)).status, 201);
+  assert.deepEqual(await readFile(join(filesDir, 'tal cual.jpg')), photo);
+  assert.deepEqual((await listed()).filter(entry => entry.name === 'tal cual.jpg').map(entry => [entry.deviceName, entry.metadata]), [[undefined, undefined]]);
   // El interruptor no toca las direcciones, ni las direcciones el interruptor, y sin la cabecera del panel no se cambia.
   const addresses = await fetch(base + '/panel/api/settings', { method: 'PUT', headers: panelHeaders, body: JSON.stringify({ addresses: ['casa.example:7799'] }) });
   assert.equal(addresses.status, 200);

@@ -9,6 +9,7 @@ import { previewType, serveFile, serveZip, type ZipEntry } from './explorer-medi
 import { withCopyNumber } from './filename.ts';
 import { acceptBody, badRequest, checkSameOrigin, HttpError, json, notFound, readJson, uintHeader } from './http.ts';
 import { isFsError, type StateStore } from './state.ts';
+import { stripMetadata, type Stripped } from './strip/index.ts';
 import { ID_PATTERN, type Uploads } from './uploads.ts';
 
 export const FILES_API = '/panel/api/files/';
@@ -16,7 +17,8 @@ const TRASH_RETENTION = 30 * DAY;
 // Mover y borrar aceptan hasta 256 rutas: con nombres largos no caben en los 16 KiB del resto del panel.
 const SELECTION_BODY_LIMIT = 128 * 1024;
 const uuid = new RegExp('^' + ID_PATTERN + '$');
-const webPart = new RegExp('^web-' + ID_PATTERN + '\\.part$');
+// The second name is the clean copy of an upload whose metadata was being removed when the server stopped.
+const webPart = new RegExp('^web-' + ID_PATTERN + '\\.part(?:\\.limpio)?$');
 const sortNames = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
 
 // Para buscar: sin mayúsculas ni tildes («cadiz» encuentra «Cádiz»), pero la ñ sigue siendo una letra distinta.
@@ -370,6 +372,12 @@ export class Explorer {
             clearTimeout(idle);
             await handle.close();
           }
+          // Like what the phones send: cleaned while it is still out of sight, before it gets its name.
+          let stripped: Stripped | undefined;
+          if (length > 0 && this.uploads.stripsMetadata) {
+            stripped = await stripMetadata(temp, name, temp + '.limpio');
+            written = await lstat(temp, { bigint: true });
+          }
           const final = await this.serial(() => this.fs.inDirectory(parts, target => place(target, name, async candidate => {
             if (!sameFile(await existing(temp), written)) throw notFound();
             await link(temp, candidate);
@@ -378,6 +386,7 @@ export class Explorer {
               throw notFound();
             }
           })));
+          if (stripped) this.uploads.record(final, written, stripped);
           if (!res.destroyed) json(res, 201, { name: final });
         } finally {
           try {

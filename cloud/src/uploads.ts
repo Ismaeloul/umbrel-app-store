@@ -10,7 +10,7 @@ import { DAY, MINUTE, TUS } from './config.ts';
 import { encodeFilename, sanitizeFilename, withCopyNumber } from './filename.ts';
 import { acceptBody, badRequest, HttpError, notFound, storageError, uintHeader, unauthorized } from './http.ts';
 import { type Device, type StateStore, type Upload, isFsError, syncDirectory } from './state.ts';
-import { stripMetadata } from './strip/index.ts';
+import { stripMetadata, type Stripped } from './strip/index.ts';
 
 export const UPLOADS_PATH = '/api/v1/uploads';
 export const ID_PATTERN = '[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}';
@@ -114,6 +114,22 @@ export class Uploads {
   /** Bytes a new upload may reserve: what is free, minus the floor that stays free and what is already promised. */
   private fits(length: number, reserved: bigint): boolean {
     return BigInt(length) + reserved + this.floorBytes() <= this.diskBytes();
+  }
+
+  /** Whether the metadata of what arrives is removed before it is published. */
+  get stripsMetadata(): boolean {
+    return this.store.current.stripMetadata !== false;
+  }
+
+  /** Notes a file that came through the browser, so that the explorer can tell whether it was cleaned. */
+  record(name: string, file: { dev: bigint; ino: bigint; size: bigint }, metadata: Stripped): void {
+    this.store.update(state => {
+      state.receipts.unshift({
+        id: randomUUID(), name, size: Number(file.size), deviceName: 'Navegador', receivedAt: this.now(),
+        identity: { dev: String(file.dev), ino: String(file.ino) }, metadata,
+      });
+      state.receipts.length = Math.min(state.receipts.length, RECEIPTS_LIMIT);
+    });
   }
 
   freeBytes(): number {
@@ -424,7 +440,7 @@ export class Uploads {
       return entry;
     });
     let ready = next;
-    if (position === upload.length && upload.length > 0 && this.store.current.stripMetadata !== false) {
+    if (position === upload.length && upload.length > 0 && this.stripsMetadata) {
       // The file is complete and still out of sight in `.subiendo`: it is cleaned before it gets its name.
       this.store.update(state => { state.uploads[upload.id].strip = 'pending'; });
       const stripped = await stripMetadata(this.partialPath(upload.id), upload.name, join(this.partialDir, upload.id + '.limpio'));
