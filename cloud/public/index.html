@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex">
+  <title>Panel</title>
+  <link rel="icon" href="/panel/cloud-umbrel.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/panel/panel.css">
+  <link rel="stylesheet" href="/panel/explorer.css">
+  <script src="/panel/panel.js" defer></script>
+  <script type="module" src="/panel/explorer.js"></script>
+</head>
+<body>
+  <header class="page-header">
+    <div class="identity">
+      <img src="/panel/cloud-umbrel.svg" width="44" height="44" alt="">
+      <div>
+        <h1 id="app-name">Panel</h1>
+        <p class="muted">Buzón de archivos de tu Umbrel</p>
+      </div>
+    </div>
+    <nav class="section-nav" aria-label="Secciones de Cloud">
+      <a href="#/archivos" data-page="files" aria-current="page"><span data-icon="folder"></span>Archivos</a>
+      <a href="#/papelera" data-page="trash"><span data-icon="trash"></span>Papelera<span id="trash-count" class="nav-count" hidden></span></a>
+      <a href="#/moviles" data-page="mobiles"><span data-icon="phone"></span>M&oacute;viles<span id="device-count" class="nav-count" hidden></span></a>
+    </nav>
+    <div class="header-actions">
+      <p id="server-name" class="server-name"></p>
+      <p id="free-space" class="folder" hidden></p>
+    </div>
+  </header>
+  <main class="page-content">
+    <noscript><p>Activa JavaScript para abrir Cloud.</p></noscript>
+    <section id="files-page" class="explorer-card" aria-label="Archivos">
+      <div class="explorer-heading">
+        <nav id="breadcrumbs" aria-label="Ruta actual"></nav>
+        <div class="explorer-actions">
+          <button id="new-folder" type="button"><span data-icon="folderPlus"></span>Nueva carpeta</button>
+          <button id="choose-files" class="explorer-primary" type="button"><span data-icon="upload"></span>Subir</button>
+          <input id="file-picker" type="file" multiple hidden>
+        </div>
+      </div>
+      <div class="explorer-toolbar">
+        <div class="search-field">
+          <span data-icon="search"></span>
+          <input id="search-files" type="search" placeholder="Buscar en esta carpeta y subcarpetas&hellip;" aria-label="Buscar en esta carpeta y subcarpetas">
+        </div>
+        <select id="sort-files" aria-label="Ordenar archivos">
+          <option value="name:asc">Nombre de A a Z</option>
+          <option value="name:desc">Nombre de Z a A</option>
+          <option value="date:desc">M&aacute;s recientes</option>
+          <option value="date:asc">M&aacute;s antiguos</option>
+          <option value="size:desc">Mayor tama&ntilde;o</option>
+          <option value="size:asc">Menor tama&ntilde;o</option>
+        </select>
+        <div class="view-switch" role="group" aria-label="Vista de archivos">
+          <button id="show-list" type="button" aria-pressed="true"><span data-icon="list"></span>Lista</button>
+          <button id="show-grid" type="button" aria-pressed="false"><span data-icon="grid"></span>Cuadr&iacute;cula</button>
+        </div>
+      </div>
+      <div id="selection-bar" class="selection-bar" hidden>
+        <div class="selection-total">
+          <button id="clear-selection" type="button" aria-label="Quitar selecci&oacute;n">&times;</button>
+          <strong id="selection-count" aria-live="polite"></strong>
+        </div>
+        <div class="explorer-actions">
+          <button id="selection-download" type="button"></button>
+          <button id="selection-move" type="button"><span data-icon="folder"></span>Mover</button>
+          <button id="selection-rename" type="button">Renombrar</button>
+          <button id="selection-trash" class="danger" type="button"><span data-icon="trash"></span>Borrar</button>
+        </div>
+      </div>
+      <p id="file-message" class="feedback" role="status"></p>
+      <div id="file-results" aria-live="polite"></div>
+    </section>
+    <section id="trash-page" class="explorer-card" aria-labelledby="trash-heading" hidden>
+      <div class="explorer-heading">
+        <div>
+          <h2 id="trash-heading">Papelera</h2>
+          <p class="muted">Puedes devolver cada elemento a su carpeta original.</p>
+        </div>
+        <button id="empty-trash" class="danger" type="button"><span data-icon="trash"></span>Vaciar papelera</button>
+      </div>
+      <p class="trash-notice">Los elementos de la papelera se eliminan al pasar 30 d&iacute;as.</p>
+      <p id="trash-message" class="feedback" role="status"></p>
+      <div id="trash-results" aria-live="polite"></div>
+    </section>
+    <section id="mobiles-page" aria-label="M&oacute;viles" hidden>
+    <p id="status" class="feedback" role="status"></p>
+
+    <div class="layout">
+      <section class="card pairing-card" aria-labelledby="pair-heading">
+        <h2 id="pair-heading">Emparejar un móvil</h2>
+        <p class="muted">Genera un código temporal para conectar otro móvil a este Umbrel.</p>
+        <div class="pair-details" id="pair-details" hidden>
+          <div class="qr-frame">
+            <img id="pair-qr" width="144" height="144" alt="Código QR para emparejar el móvil">
+          </div>
+          <p id="pair-code" class="digits"></p>
+          <p id="pair-time" class="countdown"></p>
+          <p class="muted">Escanea el QR desde la app o introduce el código y esta dirección.</p>
+          <p id="pair-host" class="address"></p>
+        </div>
+        <button id="generate" class="primary" type="button">Generar código</button>
+        <p id="pair-status" class="feedback" role="status"></p>
+      </section>
+
+      <section class="card devices-card" aria-labelledby="devices-heading">
+        <div class="section-heading">
+          <h2 id="devices-heading">Dispositivos</h2>
+          <button id="refresh" class="secondary" type="button">Actualizar</button>
+        </div>
+        <p id="devices-empty" class="empty muted">Cargando dispositivos…</p>
+        <div id="devices-table" class="table-wrap" tabindex="0" role="region" aria-labelledby="devices-heading" hidden>
+          <table role="table" aria-labelledby="devices-heading">
+            <thead role="rowgroup"><tr role="row">
+              <th scope="col" role="columnheader">Nombre</th>
+              <th scope="col" role="columnheader">Fecha de alta</th>
+              <th scope="col" role="columnheader">Último uso</th>
+              <th scope="col" role="columnheader">Huella</th>
+              <th scope="col" role="columnheader">Acción</th>
+            </tr></thead>
+            <tbody id="devices" role="rowgroup"></tbody>
+          </table>
+        </div>
+        <p id="devices-status" class="feedback" role="status"></p>
+      </section>
+
+      <section class="card settings-card" aria-labelledby="settings-heading">
+        <h2 id="settings-heading">Direcciones adicionales</h2>
+        <form id="settings" aria-labelledby="settings-heading">
+          <label for="addresses">Una dirección por línea, como umbrel.local:7799 o https://ejemplo.org. Se añadirán al QR.</label>
+          <textarea id="addresses" rows="3" placeholder="100.99.38.76:7799" spellcheck="false" autocomplete="off"></textarea>
+          <button class="secondary" type="submit">Guardar direcciones</button>
+        </form>
+        <p id="settings-status" class="feedback" role="status"></p>
+      </section>
+    </div>
+    </section>
+  </main>
+
+  <dialog id="file-dialog" aria-labelledby="dialog-title">
+    <header class="dialog-heading">
+      <h2 id="dialog-title"></h2>
+      <button id="dialog-close" type="button" aria-label="Cerrar">&times;</button>
+    </header>
+    <form id="file-dialog-form">
+      <div id="dialog-content"></div>
+      <p id="dialog-error" class="feedback" role="alert"></p>
+      <footer id="dialog-footer">
+        <button id="dialog-cancel" type="button">Cancelar</button>
+        <button id="dialog-confirm" class="explorer-primary" type="submit">Guardar</button>
+      </footer>
+    </form>
+  </dialog>
+  <div id="drop-layer" hidden aria-hidden="true">
+    <div class="drop-message">
+      <span data-icon="upload"></span>
+      <h2>Suelta los archivos aqu&iacute;</h2>
+      <p id="drop-destination"></p>
+    </div>
+  </div>
+  <aside id="upload-tray" aria-label="Subidas" hidden>
+    <header class="dialog-heading"><h2>Subidas</h2><button id="close-upload-tray" type="button" aria-label="Ocultar subidas">&times;</button></header>
+    <div id="upload-list"></div>
+  </aside>
+</body>
+</html>

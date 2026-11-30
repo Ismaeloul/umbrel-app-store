@@ -1,0 +1,72 @@
+version: "3.7"
+
+# Cloud: recibe los archivos que manda la app de Android.
+#
+# Unico compose de la carpeta y sin `build:`: umbreld hace `docker pull` de
+# cada `image:` antes de arrancar. La imagen la construye y publica GitHub
+# Actions (.github/workflows/cloud.yml) en ghcr.io, que es publico.
+#
+# Este fichero es PUBLICO: ni IPs ni claves.
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: ismaeloul-cloud_web_1
+      APP_PORT: "7799"
+      # El panel (/) y su API (/panel/api/*) quedan detras del login de Umbrel.
+      PROXY_AUTH_ADD: "true"
+      # Menos la API del movil: la app no tiene sesion de Umbrel. No queda
+      # abierta: el servidor exige ahi el token de dispositivo que se consigue
+      # emparejando con el QR del panel. Solo /api/v1/ping y /api/v1/pair
+      # (codigo de un solo uso, 5 minutos, con limite de intentos) van sin token.
+      PROXY_AUTH_WHITELIST: "/api/v1/*"
+
+  web:
+    image: ghcr.io/ismaeloul/cloud:0.1.0
+    container_name: ismaeloul-cloud_web_1
+    restart: unless-stopped
+    init: true
+    # Sin `user:` a proposito. El entrypoint de la imagen arranca como root solo
+    # para asegurar que /files y /data son de 1000:1000 (si Docker crea las
+    # carpetas al montar, nacen de root) y baja a 1000:1000 antes de lanzar
+    # Node. El servidor nunca corre como root.
+    environment:
+      PORT: "7799"
+      # Canal privado: el unico puerto que se abre a internet en el router.
+      # TLS 1.3 con identidad mutua: solo contesta a moviles emparejados.
+      CLOUD_TLS_PORT: "7443"
+      # El puerto de casa (panel y emparejado) solo acepta conexiones de la
+      # pasarela de Umbrel: otra app de la red compartida de Docker no puede
+      # entrar por detras saltandose el login (auditoria, RED-02).
+      CLOUD_PANEL_PEERS: "auto"
+      TZ: "Europe/Madrid"
+      CLOUD_FILES_DIR: "/files"
+      CLOUD_DATA_DIR: "/data"
+      # umbreld solo aporta APP_DATA_DIR y APP_SEED: el nombre va fijo.
+      CLOUD_SERVER_NAME: "umbrel"
+    ports:
+      # Publicado directo, sin pasar por app_proxy: el login de Umbrel no pinta
+      # nada aqui, la puerta la guarda el certificado de cada movil. En el
+      # router se redirige un puerto externo a <ip-del-umbrel>:7443.
+      - "7443:7443"
+    volumes:
+      # Dispositivos emparejados, ajustes y registro de recibidos.
+      - ${APP_DATA_DIR}/data:/data
+      # Solo la carpeta Cloud de Home, no Home entero: es lo unico que el
+      # contenedor puede ver y escribir. Ruta literal: umbreld no define
+      # UMBREL_ROOT al levantar el compose (vacia montaria /home/Cloud).
+      - /home/umbrel/umbrel/home/Cloud:/files
+    mem_limit: 384m
+    pids_limit: 128
+    # Endurecimiento (auditoria, DES-02). El entrypoint arranca como root solo
+    # para arreglar el dueno de /files y /data y bajar a 1000:1000: no necesita
+    # mas capacidades que estas tres. SIN PROBAR en el Umbrel: si el contenedor
+    # no arranca, quitar este bloque es lo primero que hay que probar.
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+    security_opt:
+      - "no-new-privileges:true"

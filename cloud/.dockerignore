@@ -1,0 +1,4 @@
+node_modules
+.datos-pruebas
+.npm-cache
+*.md
