@@ -1,0 +1,52 @@
+# SearXNG de OSINT Tool: solo lo usa la app, por la red interna de Docker (sin puerto
+# publicado). La clave secreta NO va aquí (este fichero es público): llega por
+# SEARXNG_SECRET desde APP_SEED, que Umbrel genera para cada instalación.
+use_default_settings: true
+general:
+  instance_name: "osint-tool"
+server:
+  limiter: false          # instancia privada: sin limitador
+  public_instance: false
+  image_proxy: false
+search:
+  safe_search: 0
+  formats:
+    - html
+    - json
+  # Por defecto SearXNG aparca un buscador hasta 1 día si pide captcha o deniega el acceso
+  suspended_times:
+    SearxEngineAccessDenied: 1800
+    SearxEngineCaptcha: 1800
+    SearxEngineTooManyRequests: 600
+    cf_SearxEngineCaptcha: 1800
+    cf_SearxEngineAccessDenied: 1800
+    recaptcha_SearxEngineCaptcha: 1800
+outgoing:
+  request_timeout: 6.0
+ui:
+  default_locale: es
+# Varios buscadores: si uno pide captcha o limita, los demás siguen respondiendo
+engines:
+  - name: google
+    disabled: false
+  - name: bing
+    disabled: false
+  - name: brave
+    disabled: false
+  - name: duckduckgo
+    disabled: false
+  - name: duckduckgo web
+    disabled: false
+  - name: yahoo
+    disabled: false
+  - name: qwant
+    disabled: false
+  - name: yep
+    disabled: false
+  - name: gmx
+    disabled: false
+  - name: mwmbl
+    disabled: false
+  # Google CSE devuelve anuncios y enlaces de redirección sin dominio (http:///go/v1/...)
+  - name: google cse
+    disabled: true

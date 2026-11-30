@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Crea la carpeta de datos antes de arrancar, con el dueno correcto.
+# Es un refuerzo: si este hook no llegara a ejecutarse, el entrypoint de la
+# imagen corrige igualmente el dueno de /data.
+#
+# Este fichero necesita el bit ejecutable en git (100755) y finales LF.
+
+APP_DATA_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+mkdir -p "${APP_DATA_DIR}/data"
+chown 1000:1000 "${APP_DATA_DIR}/data"

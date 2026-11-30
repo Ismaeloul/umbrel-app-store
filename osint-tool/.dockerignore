@@ -1,0 +1,13 @@
+.venv/
+.git/
+reports/
+**/__pycache__/
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+# listas descargadas en el PC: la imagen descarga las suyas al construirse
+osint/data/wmn-data.json
+osint/data/ghdb.json
+.env
+config.local.*

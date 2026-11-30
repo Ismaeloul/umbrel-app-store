@@ -1,0 +1,74 @@
+version: "3.7"
+
+# OSINT Tool: interfaz web + SearXNG propio para ejecutar los dorks.
+#
+# Unico compose de la carpeta y sin `build:`: umbreld hace `docker pull` de
+# cada `image:` antes de arrancar. La imagen de la app la construye y publica
+# GitHub Actions (.github/workflows/osint.yml) en ghcr.io, que es publico.
+#
+# Este fichero es PUBLICO: ni IPs ni claves.
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: ismaeloul-osint_web_1
+      APP_PORT: "8765"
+      # Todo el panel y su API quedan detras del login de Umbrel: guarda el
+      # historial de investigaciones y las API keys opcionales.
+      PROXY_AUTH_ADD: "true"
+
+  web:
+    image: ghcr.io/ismaeloul/osint:0.1.0
+    container_name: ismaeloul-osint_web_1
+    restart: unless-stopped
+    init: true
+    # Sin `user:` a proposito. El entrypoint de la imagen arranca como root solo
+    # para asegurar que /data es de 1000:1000 y baja a 1000:1000 antes de lanzar
+    # la app. El servidor nunca corre como root.
+    environment:
+      OSINT_HOME: "/data"
+      OSINT_CONTAINER: "1"
+      OSINT_WEB_HOST: "0.0.0.0"
+      OSINT_WEB_PORT: "8765"
+      # La cabecera Host la pone la pasarela (umbrel.local:7790, la IP...).
+      OSINT_ALLOWED_HOSTS: "*"
+      # Solo acepta conexiones de la pasarela de Umbrel: otra app de la red
+      # compartida de Docker no puede entrar por detras saltandose el login.
+      OSINT_TRUSTED_PEERS: "auto"
+      OSINT_PROXY_HOST: "ismaeloul-osint_app_proxy_1"
+      # SearXNG del mismo paquete, por la red interna de Docker.
+      OSINT_SEARXNG: "http://ismaeloul-osint_searxng_1:8080"
+      TZ: "Europe/Madrid"
+    volumes:
+      # Historial, API keys opcionales y listas actualizadas.
+      - ${APP_DATA_DIR}/data:/data
+    depends_on:
+      - searxng
+    mem_limit: 512m
+    pids_limit: 256
+    # Endurecimiento: el entrypoint arranca como root solo para arreglar el
+    # dueno de /data y bajar a 1000:1000: no necesita mas capacidades que estas.
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+    security_opt:
+      - "no-new-privileges:true"
+
+  searxng:
+    image: searxng/searxng:latest@sha256:7d1e975e820c560e7779ed6b6e60d813027211b43114f2cc2b41ce4b065f5f23
+    container_name: ismaeloul-osint_searxng_1
+    restart: unless-stopped
+    init: true
+    # Sin puertos publicados: solo lo usa la app por la red interna.
+    environment:
+      # Clave secreta unica por instalacion (Umbrel la deriva de su semilla).
+      SEARXNG_SECRET: "${APP_SEED}"
+    volumes:
+      - ${APP_DATA_DIR}/searxng:/etc/searxng
+    mem_limit: 384m
+    pids_limit: 256
+    security_opt:
+      - "no-new-privileges:true"

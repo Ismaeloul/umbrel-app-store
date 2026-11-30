@@ -1,0 +1,37 @@
+manifestVersion: 1
+id: ismaeloul-osint
+category: developer
+icon: "https://raw.githubusercontent.com/Ismaeloul/umbrel-app-store/main/ismaeloul-osint/icon.svg"
+name: OSINT Tool
+version: "0.1.0"
+tagline: Mide tu huella digital con fuentes públicas
+description: >-
+  Herramienta OSINT para investigar con fuentes públicas: dominios, IPs, emails,
+  usernames, teléfonos, nombres, empresas y metadatos de fotos y documentos.
+
+  Desde un email o un username construye una ficha de la persona (nombres,
+  cuentas, ubicaciones, webs, fotos) con el número de fuentes que coinciden, y
+  pivota sola a los emails, usernames y webs que va descubriendo. Busca el
+  username en cerca de 700 plataformas, comprueba filtraciones, analiza la
+  seguridad de dominios y webs y ejecuta dorks de búsqueda con un SearXNG
+  propio incluido en la app, mostrando solo los resultados que mencionan al
+  objetivo.
+
+  Pensada para medir tu propia huella digital y la de tus dominios: úsala solo
+  sobre objetivos que tengas permiso para investigar. El historial y las API
+  keys opcionales se guardan en el Umbrel.
+releaseNotes: >-
+  Primera versión para Umbrel: interfaz web, ficha de la persona, pivotado
+  automático y búsqueda automática con SearXNG incluido.
+developer: Ismaeloul
+website: https://github.com/Ismaeloul/umbrel-app-store
+dependencies: []
+repo: https://github.com/Ismaeloul/umbrel-app-store
+support: https://github.com/Ismaeloul/umbrel-app-store/issues
+port: 7790
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: Ismaeloul
+submission: https://github.com/Ismaeloul/umbrel-app-store

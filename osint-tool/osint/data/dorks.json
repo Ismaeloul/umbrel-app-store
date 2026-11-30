@@ -1,0 +1,172 @@
+{
+  "_doc": "Plantillas de dorks por tipo de objetivo. Variables: {t} objetivo, {user} parte local del email, {e164} {national} {digits} {local} formatos de teléfono.",
+  "domain": {
+    "Documentos públicos": {
+      "Documentos ofimáticos": "site:{t} (filetype:pdf OR filetype:doc OR filetype:docx OR filetype:xls OR filetype:xlsx OR filetype:ppt OR filetype:pptx OR filetype:odt)",
+      "Hojas de cálculo (suelen tener datos personales)": "site:{t} (filetype:xls OR filetype:xlsx OR filetype:csv OR filetype:ods)",
+      "Documentos internos/confidenciales": "site:{t} (\"confidencial\" OR \"confidential\" OR \"interno\" OR \"internal use only\" OR \"ne pas diffuser\")",
+      "Presentaciones": "site:{t} (filetype:ppt OR filetype:pptx OR filetype:key OR filetype:odp)"
+    },
+    "Ficheros sensibles": {
+      "Configuración y entorno": "site:{t} (ext:env OR ext:ini OR ext:conf OR ext:cfg OR ext:config OR ext:yml OR ext:yaml OR ext:toml)",
+      "Copias de seguridad": "site:{t} (ext:bak OR ext:old OR ext:backup OR ext:orig OR ext:swp OR ext:save OR ext:tmp)",
+      "Bases de datos y volcados": "site:{t} (ext:sql OR ext:db OR ext:sqlite OR ext:mdb OR ext:dump OR ext:dbf)",
+      "Logs": "site:{t} (ext:log OR ext:logs OR inurl:log OR inurl:logs)",
+      "Claves y certificados": "site:{t} (ext:pem OR ext:key OR ext:ppk OR ext:p12 OR ext:pfx OR ext:ovpn OR ext:kdbx)",
+      "Comprimidos": "site:{t} (ext:zip OR ext:rar OR ext:7z OR ext:tar OR ext:gz OR ext:tgz)",
+      "Contraseñas en texto": "site:{t} (intext:password OR intext:passwd OR intext:contraseña OR intext:\"mot de passe\") (ext:txt OR ext:log OR ext:cfg OR ext:ini)"
+    },
+    "Exposición del servidor": {
+      "Listados de directorios": "site:{t} intitle:\"index of\"",
+      "Repositorios .git expuestos": "site:{t} (inurl:\".git\" OR intitle:\"index of\" \".git\")",
+      "phpinfo()": "site:{t} (ext:php intitle:phpinfo \"PHP Version\")",
+      "Mensajes de error": "site:{t} (\"Warning:\" OR \"Fatal error\" OR \"Stack trace\" OR \"SQL syntax\" OR \"Uncaught exception\" OR \"Traceback (most recent call last)\")",
+      "Modo debug": "site:{t} (\"debug\" OR \"DEBUG = True\" OR \"Whoops! There was an error\" OR \"Django Debug\")",
+      "Documentación de APIs": "site:{t} (inurl:swagger OR inurl:api-docs OR intitle:\"Swagger UI\" OR inurl:graphql OR inurl:openapi)",
+      "Usuarios de WordPress (wp-json)": "site:{t} inurl:wp-json/wp/v2/users",
+      "Subidas de WordPress": "site:{t} inurl:wp-content/uploads",
+      "Parámetros en URLs (posible inyección)": "site:{t} (inurl:id= OR inurl:page= OR inurl:file= OR inurl:url= OR inurl:redirect= OR inurl:cat=)"
+    },
+    "Accesos": {
+      "Login": "site:{t} (inurl:login OR inurl:signin OR intitle:login OR intitle:\"iniciar sesión\" OR intitle:connexion)",
+      "Paneles de administración": "site:{t} (inurl:admin OR inurl:administrator OR inurl:dashboard OR inurl:panel OR inurl:backend OR inurl:wp-admin)",
+      "phpMyAdmin / cPanel / webmail": "site:{t} (inurl:phpmyadmin OR inurl:cpanel OR inurl:webmail OR inurl:roundcube OR inurl:owa)",
+      "Registro de usuarios": "site:{t} (inurl:register OR inurl:signup OR inurl:registro OR inurl:inscription)",
+      "Recuperación de contraseña": "site:{t} (inurl:reset OR inurl:forgot OR inurl:recover OR inurl:password)"
+    },
+    "Subdominios": {
+      "Subdominios indexados (sin www)": "site:*.{t} -site:www.{t}",
+      "Entornos de desarrollo/pruebas": "site:*.{t} (inurl:dev OR inurl:test OR inurl:staging OR inurl:preprod OR inurl:beta OR inurl:demo)"
+    },
+    "Fugas en terceros": {
+      "Código en GitHub/GitLab/Bitbucket": "(site:github.com OR site:gitlab.com OR site:bitbucket.org) \"{t}\"",
+      "Credenciales en código": "(site:github.com OR site:gitlab.com) \"{t}\" (password OR secret OR api_key OR token)",
+      "Pastes": "(site:pastebin.com OR site:paste.ee OR site:justpaste.it OR site:ghostbin.com OR site:rentry.co OR site:controlc.com) \"{t}\"",
+      "Trello / Atlassian / Notion": "(site:trello.com OR site:atlassian.net OR site:notion.site OR site:notion.so) \"{t}\"",
+      "Documentos de Google compartidos": "(site:docs.google.com OR site:drive.google.com) \"{t}\"",
+      "Buckets en la nube (S3/Azure/GCP/Firebase)": "(site:s3.amazonaws.com OR site:blob.core.windows.net OR site:storage.googleapis.com OR site:firebaseio.com) \"{t}\"",
+      "Postman (colecciones de API públicas)": "site:postman.com \"{t}\"",
+      "Snippets (JSFiddle/CodePen/Replit)": "(site:jsfiddle.net OR site:codepen.io OR site:replit.com) \"{t}\"",
+      "Presentaciones y documentos (SlideShare/Scribd/Issuu)": "(site:slideshare.net OR site:scribd.com OR site:issuu.com OR site:prezi.com) \"{t}\"",
+      "Stack Overflow": "site:stackoverflow.com \"{t}\""
+    },
+    "Personas y emails": {
+      "Emails del dominio publicados fuera": "\"@{t}\" -site:{t}",
+      "Emails dentro del propio sitio": "site:{t} \"@{t}\"",
+      "Empleados en LinkedIn": "site:linkedin.com/in \"{t}\"",
+      "Menciones en redes sociales": "\"{t}\" (site:x.com OR site:twitter.com OR site:facebook.com OR site:instagram.com OR site:reddit.com)",
+      "Ofertas de empleo (revelan tecnologías)": "\"{t}\" (site:indeed.com OR site:welcometothejungle.com OR site:infojobs.net OR site:linkedin.com/jobs)"
+    }
+  },
+  "email": {
+    "Menciones": {
+      "Coincidencia exacta": "\"{t}\"",
+      "Excluyendo redes sociales": "\"{t}\" -site:facebook.com -site:linkedin.com -site:x.com",
+      "Username del email": "\"{user}\" -\"{t}\""
+    },
+    "Fugas": {
+      "En pastes": "(site:pastebin.com OR site:paste.ee OR site:justpaste.it OR site:rentry.co OR site:controlc.com) \"{t}\"",
+      "Junto a contraseñas": "\"{t}\" (password OR passwd OR pwd OR contraseña OR \"mot de passe\")",
+      "En código": "(site:github.com OR site:gitlab.com OR site:bitbucket.org) \"{t}\"",
+      "En documentos": "\"{t}\" (filetype:pdf OR filetype:xls OR filetype:xlsx OR filetype:doc OR filetype:docx OR filetype:csv OR filetype:txt)"
+    },
+    "Perfiles": {
+      "Redes sociales": "\"{t}\" (site:linkedin.com OR site:facebook.com OR site:x.com OR site:instagram.com OR site:tiktok.com)",
+      "Foros": "\"{t}\" (site:reddit.com OR site:forocoches.com OR site:mediavida.com OR site:jeuxvideo.com OR inurl:forum OR inurl:foro)",
+      "CV / currículum": "\"{t}\" (cv OR curriculum OR currículum OR resume OR \"curriculum vitae\")",
+      "Anuncios (Wallapop/Leboncoin/Milanuncios)": "\"{t}\" (site:wallapop.com OR site:leboncoin.fr OR site:milanuncios.com OR site:vinted.es OR site:vinted.fr)"
+    }
+  },
+  "username": {
+    "Comentarios y menciones (aunque la cuenta sea privada)": {
+      "Visores de Instagram (Picuki, Imginn, Dumpor, Pixwox)": "\"{t}\" (site:picuki.com OR site:imginn.com OR site:dumpor.com OR site:pixwox.com OR site:inflact.com)",
+      "Comentarios en publicaciones de Instagram": "site:instagram.com \"{t}\" -inurl:\"instagram.com/{t}\"",
+      "Comentarios en TikTok": "site:tiktok.com \"{t}\" -inurl:\"@{t}\"",
+      "Visores de TikTok": "\"{t}\" (site:urlebird.com OR site:tiktokviewer.net OR site:tokcount.com)",
+      "Comentarios en YouTube": "site:youtube.com (\"@{t}\" OR \"{t}\") -inurl:\"@{t}\"",
+      "Respuestas y menciones en X/Twitter": "(site:x.com OR site:twitter.com OR site:nitter.net OR site:xcancel.com) \"@{t}\" -inurl:\"/{t}\"",
+      "Comentarios en Reddit": "site:reddit.com inurl:comments \"{t}\"",
+      "Menciones @usuario en redes": "\"@{t}\" (site:instagram.com OR site:tiktok.com OR site:threads.net OR site:facebook.com OR site:youtube.com)"
+    },
+    "Menciones": {
+      "Coincidencia exacta": "\"{t}\"",
+      "En la URL": "inurl:{t}",
+      "Como @mención": "\"@{t}\""
+    },
+    "Perfiles": {
+      "Redes sociales": "\"{t}\" (site:instagram.com OR site:x.com OR site:twitter.com OR site:tiktok.com OR site:facebook.com OR site:threads.net)",
+      "Vídeo y streaming": "\"{t}\" (site:youtube.com OR site:twitch.tv OR site:kick.com OR site:dailymotion.com)",
+      "Foros y comunidades": "\"{t}\" (site:reddit.com OR site:forocoches.com OR site:mediavida.com OR site:jeuxvideo.com OR site:discord.com OR inurl:forum)",
+      "Código y desarrollo": "\"{t}\" (site:github.com OR site:gitlab.com OR site:stackoverflow.com OR site:dev.to OR site:hackerone.com)",
+      "Gaming": "\"{t}\" (site:steamcommunity.com OR site:op.gg OR site:tracker.gg OR site:chess.com OR site:speedrun.com)",
+      "Ciberseguridad / CTF": "\"{t}\" (site:root-me.org OR site:tryhackme.com OR site:hackthebox.com OR site:ctftime.org)",
+      "Música y arte": "\"{t}\" (site:soundcloud.com OR site:spotify.com OR site:deviantart.com OR site:behance.net OR site:artstation.com)"
+    },
+    "Fugas": {
+      "En pastes": "(site:pastebin.com OR site:justpaste.it OR site:rentry.co OR site:controlc.com) \"{t}\"",
+      "Junto a emails": "\"{t}\" (\"@gmail.com\" OR \"@hotmail.com\" OR \"@outlook.com\" OR \"@yahoo.com\")"
+    }
+  },
+  "name": {
+    "Variantes del nombre": {
+      "Nombre + primer apellido": "\"{short}\"",
+      "Apellido + nombre": "\"{rev}\"",
+      "Nombre + dos apellidos": "\"{two}\"",
+      "Variantes en redes sociales": "(\"{short}\" OR \"{rev}\") (site:linkedin.com OR site:facebook.com OR site:instagram.com OR site:x.com OR site:tiktok.com)",
+      "Variantes en documentos": "(\"{short}\" OR \"{rev}\") (filetype:pdf OR filetype:docx OR filetype:xlsx)"
+    },
+    "Menciones": {
+      "Coincidencia exacta": "\"{t}\"",
+      "Noticias": "\"{t}\" (site:elpais.com OR site:elmundo.es OR site:lefigaro.fr OR site:lemonde.fr OR site:20minutos.es OR site:ouest-france.fr OR inurl:noticia OR inurl:actualite)"
+    },
+    "Perfiles": {
+      "LinkedIn": "site:linkedin.com/in \"{t}\"",
+      "Redes sociales": "\"{t}\" (site:facebook.com OR site:instagram.com OR site:x.com OR site:tiktok.com OR site:threads.net)",
+      "Copains d'avant / antiguos alumnos": "\"{t}\" (site:copainsdavant.linternaute.com OR inurl:alumni OR inurl:anciens)",
+      "Fotos": "\"{t}\" (site:flickr.com OR site:pinterest.com OR site:500px.com)",
+      "Comentarios firmados con el nombre": "(\"{t}\" OR \"{short}\") (site:instagram.com OR site:tiktok.com OR site:youtube.com OR site:facebook.com OR site:picuki.com OR site:imginn.com) -inurl:profile"
+    },
+    "Documentos": {
+      "Documentos con el nombre": "\"{t}\" (filetype:pdf OR filetype:doc OR filetype:docx OR filetype:xls OR filetype:xlsx)",
+      "CV / currículum": "\"{t}\" (cv OR curriculum OR currículum OR resume OR \"curriculum vitae\")",
+      "Listas de admitidos / notas / clasificaciones": "\"{t}\" filetype:pdf (admitidos OR admis OR lista OR liste OR notas OR résultats OR clasificación OR classement)",
+      "Universidades y escuelas": "\"{t}\" (site:*.edu OR inurl:alumnos OR inurl:etudiants OR inurl:estudiantes OR inurl:tfg OR inurl:memoire)"
+    },
+    "Registros oficiales": {
+      "BOE (España)": "site:boe.es \"{t}\"",
+      "Boletines provinciales/autonómicos (España)": "\"{t}\" (inurl:bop OR inurl:bocm OR inurl:dogc OR inurl:boja OR inurl:dogv OR site:*.gob.es)",
+      "Légifrance / Journal officiel (Francia)": "(site:legifrance.gouv.fr OR site:journal-officiel.gouv.fr) \"{t}\"",
+      "BODACC (Francia, anuncios mercantiles)": "site:bodacc.fr \"{t}\"",
+      "Registros mercantiles": "\"{t}\" (site:pappers.fr OR site:societe.com OR site:librebor.me OR site:infoempresa.com OR site:empresite.eleconomista.es)"
+    },
+    "Contacto": {
+      "Teléfono junto al nombre": "\"{t}\" (teléfono OR téléphone OR móvil OR portable OR tel OR \"+34\" OR \"+33\")",
+      "Dirección junto al nombre": "\"{t}\" (dirección OR adresse OR calle OR rue OR domicilio)",
+      "Email junto al nombre": "\"{t}\" (\"@gmail.com\" OR \"@hotmail.com\" OR \"@outlook.com\" OR \"@yahoo.\" OR email OR correo)",
+      "Páginas amarillas": "\"{t}\" (site:pagesjaunes.fr OR site:paginasamarillas.es OR site:paginasblancas.es)"
+    },
+    "Deportes y actividades": {
+      "Resultados deportivos": "\"{t}\" (clasificación OR classement OR resultados OR résultats OR dorsal OR licencia OR licence)",
+      "Inscripciones y eventos": "\"{t}\" (inscritos OR inscrits OR participantes OR participants)"
+    }
+  },
+  "phone": {
+    "Menciones": {
+      "Formato internacional": "\"{e164}\"",
+      "Formato nacional": "\"{national}\"",
+      "Solo dígitos": "\"{local}\"",
+      "Cualquier formato": "\"{e164}\" OR \"{national}\" OR \"{local}\""
+    },
+    "Perfiles y anuncios": {
+      "Redes sociales": "(\"{national}\" OR \"{local}\") (site:facebook.com OR site:instagram.com OR site:linkedin.com OR site:x.com)",
+      "Anuncios": "(\"{national}\" OR \"{local}\") (site:wallapop.com OR site:milanuncios.com OR site:leboncoin.fr OR site:vinted.es OR site:idealista.com)",
+      "Documentos": "(\"{national}\" OR \"{local}\") (filetype:pdf OR filetype:xls OR filetype:xlsx OR filetype:doc)"
+    },
+    "Spam y reputación": {
+      "Listas de spam / quién llama": "(\"{national}\" OR \"{local}\") (site:listaspam.com OR site:tellows.es OR site:tellows.fr OR site:quienhallamado.es OR spam)"
+    },
+    "Fugas": {
+      "En pastes": "(site:pastebin.com OR site:justpaste.it OR site:rentry.co) (\"{national}\" OR \"{local}\" OR \"{e164}\")"
+    }
+  }
+}

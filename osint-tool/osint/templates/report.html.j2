@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} · Informe OSINT</title>
+<style>
+  :root { --bg:#0e1116; --panel:#161b22; --line:#2a313c; --text:#e6edf3; --muted:#8b949e;
+          --high:#f85149; --medium:#d29922; --low:#58a6ff; --info:#6e7681; --accent:#3fb950; }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif }
+  header { padding:28px 32px; border-bottom:1px solid var(--line) }
+  h1 { margin:0 0 4px; font-size:22px }
+  .muted { color:var(--muted) }
+  main { padding:24px 32px; max-width:1200px }
+  .cards { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:24px }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px 18px; min-width:120px }
+  .card b { display:block; font-size:22px }
+  .lvl-ALTA b { color:var(--high) } .lvl-MEDIA b { color:var(--medium) } .lvl-BAJA b { color:var(--accent) }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:8px; margin-bottom:20px; overflow:hidden }
+  section > h2 { margin:0; padding:12px 16px; font-size:16px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap }
+  table { width:100%; border-collapse:collapse }
+  td, th { padding:8px 12px; border-bottom:1px solid var(--line); vertical-align:top; text-align:left }
+  th { color:var(--muted); font-weight:500; font-size:12px; text-transform:uppercase }
+  td.v { word-break:break-word }
+  .sev { font-size:11px; font-weight:600; padding:2px 8px; border-radius:10px; text-transform:uppercase; white-space:nowrap }
+  .sev-high { background:var(--high); color:#fff } .sev-medium { background:var(--medium); color:#000 }
+  .sev-low { background:var(--low); color:#000 } .sev-info { background:var(--info); color:#fff }
+  a { color:var(--low) }
+  ul { margin:0; padding-left:18px }
+  table.kv td { border:none; padding:2px 8px 2px 0 }
+  table.kv td.k { color:var(--muted); max-width:260px; overflow-wrap:anywhere }
+  td.v { overflow-wrap:anywhere } .links { margin:0; padding-left:18px } .links .host { color:var(--muted); font-size:12px }
+  .errors { padding:10px 16px; color:var(--muted); font-size:12px }
+  .filter { margin-bottom:16px }
+  .filter label { margin-right:14px; cursor:pointer }
+  .person { display:flex; gap:18px; padding:14px 16px; flex-wrap:wrap }
+  .photos { display:flex; flex-wrap:wrap; gap:6px; max-width:240px; align-content:flex-start }
+  .photos img { width:56px; height:56px; border-radius:50%; object-fit:cover; border:2px solid var(--line) }
+  .person table.kv { flex:1 } .person table.kv td { padding:4px 10px 4px 0; vertical-align:top }
+</style>
+</head>
+<body>
+{% macro render(v) -%}
+  {%- set ns = namespace(links=(v is mapping and v|length > 0)) -%}
+  {%- if ns.links -%}{%- for x in v.values() -%}{%- if not (x is string and (x.startswith('http://') or x.startswith('https://'))) -%}{%- set ns.links = false -%}{%- endif -%}{%- endfor -%}{%- endif -%}
+  {%- if ns.links -%}
+    <ul class="links">{% for k, x in v.items() %}{% set parts = k.split(' — ', 1) %}<li><a href="{{ x }}" target="_blank" rel="noopener noreferrer">{{ parts[0] }}</a>{% if parts|length > 1 %} <span class="host">{{ parts[1] }}</span>{% endif %}</li>{% endfor %}</ul>
+  {%- elif v is mapping -%}
+    <table class="kv">{% for k, x in v.items() %}<tr><td class="k">{{ k }}</td><td>{{ render(x) }}</td></tr>{% endfor %}</table>
+  {%- elif v is iterable and v is not string -%}
+    <ul>{% for x in v %}<li>{{ render(x) }}</li>{% endfor %}</ul>
+  {%- elif v is string and (v.startswith('http://') or v.startswith('https://')) -%}
+    <a href="{{ v }}" target="_blank" rel="noopener noreferrer">{{ v }}</a>
+  {%- elif v is none -%}
+  {%- else -%}{{ v }}{%- endif -%}
+{%- endmacro %}
+<header>
+  <h1>{{ title }}</h1>
+  <div class="muted">Generado el {{ generated }} · osint-tool v{{ version }} · Solo fuentes públicas</div>
+</header>
+<main>
+  <div class="cards">
+    <div class="card lvl-{{ level }}"><span class="muted">Exposición</span><b>{{ level }}</b><span class="muted">puntuación {{ score }}</span></div>
+    <div class="card"><span class="muted">Alta</span><b style="color:var(--high)">{{ counts.high }}</b></div>
+    <div class="card"><span class="muted">Media</span><b style="color:var(--medium)">{{ counts.medium }}</b></div>
+    <div class="card"><span class="muted">Baja</span><b style="color:var(--low)">{{ counts.low }}</b></div>
+    <div class="card"><span class="muted">Info</span><b>{{ counts.info }}</b></div>
+  </div>
+  {% if card and card.headline %}
+  <section class="card-person">
+    <h2><span>👤 Ficha de la persona</span><span class="muted">{{ card.headline.accounts }} cuentas · {{ card.headline.emails }} emails</span></h2>
+    <div class="person">
+      {% if card.photos %}<div class="photos">{% for p in card.photos[:8] %}<img src="{{ p.url }}" alt="" title="{{ p.source }}" referrerpolicy="no-referrer" loading="lazy">{% endfor %}</div>{% endif %}
+      <table class="kv">
+        {% for label, key in [('Nombres', 'names'), ('Ubicaciones', 'locations'), ('Empresas', 'companies'), ('Emails', 'emails'), ('Teléfonos', 'phones'), ('Usernames', 'usernames'), ('Webs y enlaces', 'urls')] %}
+        {% if card[key] %}<tr><td class="k">{{ label }}</td><td>{% for g in card[key] %}<div><b>{{ g.value }}</b> <span class="muted">· {{ g.count }} fuente{{ 's' if g.count != 1 }}: {{ g.sources|join(', ') }}{{ ' · débil' if g.weak }}</span></div>{% endfor %}</td></tr>{% endif %}
+        {% endfor %}
+        {% if card.accounts %}<tr><td class="k">Cuentas</td><td>{% for a in card.accounts %}<a href="{{ a.url }}" target="_blank" rel="noopener noreferrer">{{ a.platform }}</a>{{ ' (' ~ a.name ~ ')' if a.name }}{{ ', ' if not loop.last }}{% endfor %}</td></tr>{% endif %}
+        {% if card.bios %}<tr><td class="k">Bios</td><td>{% for b in card.bios %}<div>«{{ b.value }}» <span class="muted">· {{ b.sources|join(', ') }}</span></div>{% endfor %}</td></tr>{% endif %}
+      </table>
+    </div>
+  </section>
+  {% endif %}
+  <div class="filter muted">Mostrar:
+    {% for s in ['high','medium','low','info'] %}<label><input type="checkbox" checked data-sev="{{ s }}"> {{ s }}</label>{% endfor %}
+  </div>
+  {% for r in results %}
+  <section>
+    <h2><span>{{ r.module|upper }} · {{ r.target }}</span><span class="muted">{{ r.findings|length }} hallazgos · {{ r.duration }} s</span></h2>
+    <table>
+      <tr><th>Sev.</th><th>Categoría</th><th>Hallazgo</th><th>Detalle</th><th>Fuente</th></tr>
+      {% for f in r.findings %}
+      <tr data-sev="{{ f.severity }}">
+        <td><span class="sev sev-{{ f.severity }}">{{ f.severity }}</span></td>
+        <td>{{ f.category }}</td>
+        <td>{% if f.url %}<a href="{{ f.url }}" target="_blank" rel="noopener noreferrer">{{ f.title }}</a>{% else %}{{ f.title }}{% endif %}</td>
+        <td class="v">{{ render(f.value) }}</td>
+        <td class="muted">{{ f.source }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% if r.errors %}<div class="errors">Errores: {{ r.errors|join(' · ') }}</div>{% endif %}
+  </section>
+  {% endfor %}
+</main>
+<script>
+  document.querySelectorAll('.filter input').forEach(cb => cb.addEventListener('change', () => {
+    const on = new Set([...document.querySelectorAll('.filter input:checked')].map(c => c.dataset.sev));
+    document.querySelectorAll('tr[data-sev]').forEach(tr => tr.style.display = on.has(tr.dataset.sev) ? '' : 'none');
+  }));
+</script>
+</body>
+</html>

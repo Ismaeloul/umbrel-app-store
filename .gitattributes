@@ -19,3 +19,8 @@ ismaeloul-ace-player-neo/umbrel-app.yml text eol=lf
 ismaeloul-cloud/hooks/* text eol=lf
 ismaeloul-cloud/*.yml text eol=lf
 cloud/** text eol=lf
+
+# OSINT Tool: el hook, el compose y la config de SearXNG se usan en el Umbrel y la imagen
+# se construye en Linux: siempre LF.
+ismaeloul-osint/** text eol=lf
+osint-tool/** text eol=lf
