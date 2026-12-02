@@ -3,7 +3,7 @@ id: ismaeloul-ipa-station
 category: developer
 icon: "https://raw.githubusercontent.com/Ismaeloul/umbrel-app-store/main/ismaeloul-ipa-station/icon.svg"
 name: IPA Station
-version: "0.1.6"
+version: "0.1.7"
 tagline: Instala y refirma apps de iPhone desde tu Umbrel
 description: >-
   IPA Station convierte el Umbrel en el servidor que firma e instala apps en
@@ -28,6 +28,14 @@ description: >-
   usando idevice_pair. El Apple ID se introduce en el panel y su contrasena
   nunca se guarda: solo queda el token de sesion, cifrado.
 releaseNotes: >-
+  Arregla el inicio de sesion con el Apple ID, que Apple corto en octubre de
+  2026: ya no acepta el servidor anisette que trae la app (usa la libreria de
+  Android y Apple exige una de Mac), y devolvia un 503 o "no se puede
+  completar". Tras actualizar hay que hacer dos cosas a mano: en Settings ->
+  Anisette Server poner https://ani.jkcoxson.com (el servidor publico del
+  autor de jas) y, en Accounts, pulsar "Sign In Again". Ese servidor no ve tu
+  Apple ID ni tu contrasena, solo los datos de maquina del anisette.
+
   Cada dispositivo admite ahora dos IPs, una principal y una secundaria. El
   panel prueba la principal y, si no contesta en 3 segundos, la secundaria:
   pon la de casa y la de Tailscale y el iPhone se encuentra tanto en tu Wi-Fi

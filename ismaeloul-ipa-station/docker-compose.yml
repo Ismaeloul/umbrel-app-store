@@ -42,12 +42,16 @@ services:
     mem_limit: 512m
 
   jas:
+    # 0.1.4 = el anisette se puede cambiar de servidor (el estado se vuelve a
+    # provisionar solo) y la identidad que se manda a Apple sale de
+    # ANISETTE_CLIENT_INFO / ANISETTE_USER_AGENT, mas abajo. Es lo que hace
+    # falta para iniciar sesion desde el cierre de Apple de octubre de 2026.
     # 0.1.3 = dos IPs por dispositivo (principal y secundaria: prueba la
     # primera y, si no contesta en 3 s, la segunda) y boton para volver a
     # iniciar sesion en una cuenta sin borrarla. Sigue llevando lo de 0.1.2:
     # reintentos ante el 429 de Apple en el login y la cuenta se guarda aunque
     # el login tarde mas de lo que espera la web (docker/jas/patches del repo).
-    image: ghcr.io/ismaeloul/ipa-station-jas:0.1.3@sha256:2c156176775c447b3d0302f2e66e8a618bbd1e5e5f855b1fd5acfaf4e77fb606
+    image: ghcr.io/ismaeloul/ipa-station-jas:0.1.4@sha256:310a6b99521f3306b8a4e6a0cb0218c8da123e478b577a9e52894cd4e81965d9
     container_name: ismaeloul-ipa-station_jas_1
     restart: unless-stopped
     depends_on:
@@ -59,6 +63,13 @@ services:
         condition: service_started
     environment:
       ANISETTE_URL: "http://ismaeloul-ipa-station_anisette_1:6969"
+      # Identidad que se manda a Apple al iniciar sesion, en vez de la que
+      # anuncie el servidor anisette. Tiene que ser un Mac reciente y escrito
+      # "Mac OS X": Apple contesta 503 a "macOS;..." y no deja pasar el 2FA a
+      # Macs anteriores a 13.1. Vale con un anisette de libreria de macOS, que
+      # se elige en Settings -> Anisette Server (ver TROUBLESHOOTING).
+      ANISETTE_CLIENT_INFO: "<MacBookPro18,3> <Mac OS X;14.6;23G80> <com.apple.AuthKit/1 (com.apple.akd/1.0)>"
+      ANISETTE_USER_AGENT: "akd/1.0 CFNetwork/1498.700.2 Darwin/23.6.0"
       # Vacio a proposito: el entrypoint genera una clave en el primer
       # arranque y la guarda junto a la base de datos, en el mismo volumen.
       JAS_SECRET_KEY: "${JAS_SECRET_KEY:-}"
