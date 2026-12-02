@@ -18,12 +18,12 @@ services:
   anisette:
     # 0.1.1 = upstream ae48fa1: el client info deja de decir com.apple.dt.Xcode,
     # que es lo que Apple contesta con un 503 desde septiembre de 2026.
-    image: localhost:5000/ipa-station/anisette-v3-server:0.1.1
-    # Las imagenes las compila y publica scripts/build-on-umbrel.sh en un
-    # registro local del propio NAS, atado a 127.0.0.1. Umbrel hace un
-    # `docker pull` de cada image: antes de arrancar nada, y ese pull ignora
-    # pull_policy, asi que la imagen tiene que poder descargarse de algun
-    # sitio. El registro local es ese sitio.
+    image: ghcr.io/ismaeloul/ipa-station-anisette:0.1.1@sha256:035582c7d64df9b95516eb5fb232a8f4bb29a4e75a20836c402c973bb82fc000
+    # Las imagenes las compila y publica GitHub Actions
+    # (.github/workflows/build-images.yml del repo ipa-station) en ghcr.io,
+    # que es publico. Umbrel hace un `docker pull` de cada image: antes de
+    # arrancar nada. El digest fija exactamente la imagen que salio de ese
+    # build.
     container_name: ismaeloul-ipa-station_anisette_1
     restart: unless-stopped
     volumes:
@@ -42,10 +42,12 @@ services:
     mem_limit: 512m
 
   jas:
-    # 0.1.2 = isideload con reintentos ante el 429 que Apple devuelve al azar
-    # en el login desde septiembre de 2026, y la cuenta se guarda aunque el
-    # login tarde mas de lo que espera la web (docker/jas/patches del repo).
-    image: localhost:5000/ipa-station/jas:0.1.2
+    # 0.1.3 = dos IPs por dispositivo (principal y secundaria: prueba la
+    # primera y, si no contesta en 3 s, la segunda) y boton para volver a
+    # iniciar sesion en una cuenta sin borrarla. Sigue llevando lo de 0.1.2:
+    # reintentos ante el 429 de Apple en el login y la cuenta se guarda aunque
+    # el login tarde mas de lo que espera la web (docker/jas/patches del repo).
+    image: ghcr.io/ismaeloul/ipa-station-jas:0.1.3@sha256:2c156176775c447b3d0302f2e66e8a618bbd1e5e5f855b1fd5acfaf4e77fb606
     container_name: ismaeloul-ipa-station_jas_1
     restart: unless-stopped
     depends_on:
@@ -70,8 +72,9 @@ services:
       # contenedor y el kernel mata el proceso a mitad de la instalacion.
       JAS_WORKER_THREADS: "1"
       # mDNS necesita multicast, que no cruza la red bridge de Umbrel. El
-      # iPhone se registra con IP fija (reserva DHCP en el router) y jas
-      # conecta al 49152, que es fijo: el descubrimiento no hace falta.
+      # iPhone se registra con IP fija (reserva DHCP en el router, mas la de
+      # Tailscale como secundaria si se quiere) y jas conecta al 49152, que
+      # es fijo: el descubrimiento no hace falta.
       JAS_MDNS_ENABLED: "false"
     volumes:
       # Base de datos, clave de cifrado e IPAs guardados para el refresco.

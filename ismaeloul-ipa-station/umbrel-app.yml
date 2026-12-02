@@ -3,7 +3,7 @@ id: ismaeloul-ipa-station
 category: developer
 icon: "https://raw.githubusercontent.com/Ismaeloul/umbrel-app-store/main/ismaeloul-ipa-station/icon.svg"
 name: IPA Station
-version: "0.1.5"
+version: "0.1.6"
 tagline: Instala y refirma apps de iPhone desde tu Umbrel
 description: >-
   IPA Station convierte el Umbrel en el servidor que firma e instala apps en
@@ -28,11 +28,19 @@ description: >-
   usando idevice_pair. El Apple ID se introduce en el panel y su contrasena
   nunca se guarda: solo queda el token de sesion, cifrado.
 releaseNotes: >-
-  El inicio de sesion podia acabar bien en Apple y aun asi no guardarse: si
-  Apple tardaba mas de 30 segundos tras el codigo de verificacion, el panel
-  decia "Login timed out" y la cuenta no aparecia. Ahora se guarda siempre
-  que el login termine, tarde lo que tarde, y el panel ya no pide un codigo
-  cuando Apple no lo ha pedido. Hay que recompilar la imagen de jas en el NAS.
+  Cada dispositivo admite ahora dos IPs, una principal y una secundaria. El
+  panel prueba la principal y, si no contesta en 3 segundos, la secundaria:
+  pon la de casa y la de Tailscale y el iPhone se encuentra tanto en tu Wi-Fi
+  como en cualquier otra con Tailscale encendido. La ficha del dispositivo
+  dice cual de las dos ha contestado. Con datos moviles sigue sin funcionar:
+  iOS cierra el puerto y eso no se arregla desde el servidor.
+
+  En Accounts hay un boton "Sign In Again" por cuenta para cuando Apple
+  caduca la sesion: pide solo la contrasena (y el codigo si hace falta) y
+  cambia el token sin tocar equipo, certificados ni apps.
+
+  Las imagenes se descargan ya compiladas de ghcr.io: actualizar no
+  requiere compilar nada en el NAS.
 developer: Ismaeloul
 website: https://github.com/Ismaeloul
 dependencies: []
