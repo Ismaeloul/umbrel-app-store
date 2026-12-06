@@ -3,7 +3,7 @@ id: ismaeloul-rotacion
 category: gaming
 icon: "https://raw.githubusercontent.com/Ismaeloul/umbrel-app-store/main/ismaeloul-rotacion/icon.svg"
 name: Rotación
-version: "0.3.0"
+version: "0.3.1"
 tagline: Tu tienda diaria de VALORANT y avisos de tus skins favoritas
 description: >-
   Rotación enseña las ofertas diarias de tu cuenta de VALORANT y los lotes
@@ -23,6 +23,8 @@ description: >-
   Riot no ofrece la tienda en su API pública: Rotación usa el mismo inicio de
   sesión que la web de Riot y puede dejar de funcionar si Riot lo cambia.
 releaseNotes: >-
+  0.3.1: los vídeos de cada skin empiezan solos, con sonido y sin reproductor.
+
   0.3.0: pestaña Tus skins con precios, pase de batalla y cartera, vídeos de
   cada skin con sus niveles y variantes, página de cada lote destacado y
   avisos del mercado nocturno.

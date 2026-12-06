@@ -1,9 +1,9 @@
 version: "3.7"
 
-# Rotación 0.3.0: tienda diaria de VALORANT, tus skins, pase y avisos de favoritas.
+# Rotación 0.3.1: tienda diaria de VALORANT, tus skins, pase y avisos de favoritas.
 #
 # La imagen la construye y la publica en GHCR el CI del repo rotacion (público)
-# al empujar el tag v0.3.0 (linux/amd64).
+# al empujar el tag v0.3.1 (linux/amd64).
 #
 # Este fichero es PÚBLICO: ni IPs ni claves. Las cookies de Riot y el SMTP se
 # configuran desde la app y se guardan en ${APP_DATA_DIR}/data.
@@ -17,7 +17,7 @@ services:
       PROXY_AUTH_ADD: "true"
 
   web:
-    image: ghcr.io/ismaeloul/rotacion:0.3.0
+    image: ghcr.io/ismaeloul/rotacion:0.3.1
     container_name: ismaeloul-rotacion_web_1
     restart: unless-stopped
     init: true
