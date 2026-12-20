@@ -51,7 +51,11 @@ services:
     # iniciar sesion en una cuenta sin borrarla. Sigue llevando lo de 0.1.2:
     # reintentos ante el 429 de Apple en el login y la cuenta se guarda aunque
     # el login tarde mas de lo que espera la web (docker/jas/patches del repo).
-    image: ghcr.io/ismaeloul/ipa-station-jas:0.1.5@sha256:dbc268ca5290a21043cb28d157ebb84907c29ccdec3f40bb4bbc7c1d5b78b997
+    # 0.1.7 = instalacion desde Safari (OTA) y Library: firma con el certificado sin
+    # hablar con el iPhone y publica /ota/<token>/manifest.plist y app.ipa,
+    # que el telefono baja por el HTTPS del servicio tailscale de abajo.
+    # 0.1.5 = firma con certificado propio y panel nuevo.
+    image: ghcr.io/ismaeloul/ipa-station-jas:0.1.7@sha256:c77943819badbbb499133b2896c0e1765851dc09f85d394135798d0a98cdc93d
     container_name: ismaeloul-ipa-station_jas_1
     restart: unless-stopped
     depends_on:
@@ -97,7 +101,48 @@ services:
     # necesita varias veces su tamano solo para una instalacion.
     mem_limit: 4g
 
+  tailscale:
+    # Un Tailscale propio de la app, solo para tener HTTPS de verdad. iOS no
+    # instala una app desde Safari (enlace itms-services) si el manifiesto y
+    # el IPA no llegan por HTTPS con un certificado en el que confie, y el
+    # del Umbrel es de una CA privada. Este nodo aparece en la red de
+    # Tailscale como "ipa-station" y sirve el panel en
+    # https://ipa-station.<tu-red>.ts.net con certificado de Let's Encrypt:
+    # solo lo ven tus dispositivos.
+    #
+    # Es la misma imagen que usa la app Tailscale de Umbrel. Va en modo
+    # userspace: no toca la red del NAS ni necesita permisos.
+    image: tailscale/tailscale:v1.106.6@sha256:b6f00ab1c0a8423591e587847c58ac21f64c043fc644a161a7f85791dbd94f45
+    container_name: ismaeloul-ipa-station_tailscale_1
+    restart: unless-stopped
+    environment:
+      # TS_AUTHKEY (la clave de autenticacion de Tailscale) no esta aqui a
+      # proposito: se pone en los ajustes de la app en Umbrel
+      # (umbrel-app.yml -> environment) y umbreld la anade a este servicio.
+      # Solo hace falta la primera vez: la identidad del nodo queda en el
+      # volumen. Sin clave el contenedor se queda esperando y el resto de la
+      # app funciona igual.
+      TS_HOSTNAME: "ipa-station"
+      TS_STATE_DIR: "/var/lib/tailscale"
+      TS_USERSPACE: "true"
+      TS_ACCEPT_DNS: "false"
+      TS_SERVE_CONFIG: "/tmp/serve.json"
+      # Lo que sirve por HTTPS: todo el panel, hacia jas. Los $$ son para que
+      # compose no los interprete; TS_CERT_DOMAIN lo rellena Tailscale con el
+      # nombre del nodo.
+      SERVE_JSON: '{"TCP":{"443":{"HTTPS":true}},"Web":{"$${TS_CERT_DOMAIN}:443":{"Handlers":{"/":{"Proxy":"http://ismaeloul-ipa-station_jas_1:3000"}}}}}'
+    # La configuracion va en una variable y no en un fichero porque la tienda
+    # solo lleva el compose, el yml y el icono.
+    entrypoint:
+      - sh
+      - -c
+      - printf '%s' "$$SERVE_JSON" > /tmp/serve.json && exec /usr/local/bin/containerboot
+    volumes:
+      - tailscale_state:/var/lib/tailscale
+    mem_limit: 256m
+
 volumes:
+  tailscale_state:
   # Nombre nuevo a proposito: el volumen viejo solo tenia las librerias, que
   # el servidor vuelve a bajar solo. Empezar limpio evita mezclar una
   # identidad a medias con el client info antiguo.

@@ -3,7 +3,7 @@ id: ismaeloul-ipa-station
 category: developer
 icon: "https://raw.githubusercontent.com/Ismaeloul/umbrel-app-store/main/ismaeloul-ipa-station/icon.svg"
 name: IPA Station
-version: "0.1.8"
+version: "0.1.9"
 tagline: Instala y refirma apps de iPhone desde tu Umbrel
 description: >-
   IPA Station convierte el Umbrel en el servidor que firma e instala apps en
@@ -31,8 +31,33 @@ description: >-
   Requiere emparejar el iPhone una sola vez desde un ordenador con cable,
   usando idevice_pair. El Apple ID se introduce en el panel y su contrasena
   nunca se guarda: solo queda el token de sesion, cifrado.
+environment:
+  - name: TS_AUTHKEY
+    services:
+      - tailscale
+    note: >-
+      Clave de autenticacion de Tailscale (tskey-auth-...), de
+      login.tailscale.com -> Settings -> Keys -> Generate auth key. Hace falta
+      para instalar apps desde Safari: da al panel una direccion
+      https://ipa-station.<tu-red>.ts.net que solo ven tus dispositivos. Solo
+      se usa la primera vez; despues puedes borrarla.
 releaseNotes: >-
-  Firma con certificado propio. En Signing -> Certificates subes un .p12, su
+  Instalar desde Safari, como en las webs de firma. Con un certificado
+  elegido, el boton "Sign for Safari install" firma el IPA y te deja un boton
+  "Install on this iPhone": lo pulsas en Safari, aceptas el aviso de iOS y la
+  app se instala. El servidor no tiene que alcanzar al telefono, asi que vale
+  en casa y con datos moviles, con Tailscale encendido en el iPhone.
+
+  Seccion nueva, Library: subes y firmas los IPA desde el ordenador y se quedan
+  guardados; en el iPhone entras en Library y pulsas Install. Los IPA ya se
+  suben como fichero, con barra de progreso, y no agotan la memoria de Safari.
+
+  iOS solo instala desde HTTPS de confianza, y para eso la app trae su propio
+  Tailscale. Pon una clave de autenticacion de Tailscale en los ajustes de la
+  app (TS_AUTHKEY) y abre el panel en https://ipa-station.<tu-red>.ts.net.
+  Tu red de Tailscale tiene que tener los certificados HTTPS activados.
+
+  De la 0.1.8: firma con certificado propio. En Signing -> Certificates subes un .p12, su
   .mobileprovision y la contrasena del .p12; el panel comprueba que encajan y
   los guarda cifrados. Al instalar un IPA eliges con que firmarlo: el Apple ID
   gratuito de siempre (7 dias, refresco automatico, 3 apps) o el certificado.
