@@ -3,7 +3,7 @@ id: ismaeloul-hucha
 category: finance
 icon: "https://raw.githubusercontent.com/Ismaeloul/umbrel-app-store/main/ismaeloul-hucha/icon.svg"
 name: Hucha
-version: "0.1.0"
+version: "0.1.1"
 tagline: Tu ahorro y tus gastos, con tus cuentas conectadas y un asistente
 description: >-
   Hucha es una app personal de ahorro. Conecta tus cuentas del banco y tu
@@ -25,6 +25,8 @@ description: >-
   cada día en su carpeta de datos.
 
 releaseNotes: >-
+  0.1.1: la carpeta de datos se crea con los permisos de la app.
+
   0.1.0: primera versión para Umbrel.
 
 developer: Ismaeloul
