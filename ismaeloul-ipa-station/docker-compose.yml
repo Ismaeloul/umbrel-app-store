@@ -51,7 +51,7 @@ services:
     # iniciar sesion en una cuenta sin borrarla. Sigue llevando lo de 0.1.2:
     # reintentos ante el 429 de Apple en el login y la cuenta se guarda aunque
     # el login tarde mas de lo que espera la web (docker/jas/patches del repo).
-    image: ghcr.io/ismaeloul/ipa-station-jas:0.1.4@sha256:310a6b99521f3306b8a4e6a0cb0218c8da123e478b577a9e52894cd4e81965d9
+    image: ghcr.io/ismaeloul/ipa-station-jas:0.1.5@sha256:dbc268ca5290a21043cb28d157ebb84907c29ccdec3f40bb4bbc7c1d5b78b997
     container_name: ismaeloul-ipa-station_jas_1
     restart: unless-stopped
     depends_on:

@@ -3,13 +3,17 @@ id: ismaeloul-ipa-station
 category: developer
 icon: "https://raw.githubusercontent.com/Ismaeloul/umbrel-app-store/main/ismaeloul-ipa-station/icon.svg"
 name: IPA Station
-version: "0.1.7"
+version: "0.1.8"
 tagline: Instala y refirma apps de iPhone desde tu Umbrel
 description: >-
   IPA Station convierte el Umbrel en el servidor que firma e instala apps en
   tu iPhone. Arrastras un IPA al panel, eliges el dispositivo y la app aparece
   en el telefono unos minutos despues, firmada con tu propio Apple ID
   gratuito. Sin cable, sin ordenador y sin cuenta de desarrollador de pago.
+
+  Si tienes un certificado propio (un .p12 con su .mobileprovision), tambien
+  firma con el: lo subes una vez en Signing y lo eliges al instalar. Esas apps
+  no hay que refrescarlas cada semana, duran lo que dure el perfil.
 
   Apple caduca los certificados gratuitos a los 7 dias. Como el Umbrel esta
   siempre encendido, un temporizador revisa cada dos horas que apps estan a
@@ -28,27 +32,24 @@ description: >-
   usando idevice_pair. El Apple ID se introduce en el panel y su contrasena
   nunca se guarda: solo queda el token de sesion, cifrado.
 releaseNotes: >-
-  Arregla el inicio de sesion con el Apple ID, que Apple corto en octubre de
-  2026: ya no acepta el servidor anisette que trae la app (usa la libreria de
-  Android y Apple exige una de Mac), y devolvia un 503 o "no se puede
-  completar". Tras actualizar hay que hacer dos cosas a mano: en Settings ->
-  Anisette Server poner https://ani.jkcoxson.com (el servidor publico del
-  autor de jas) y, en Accounts, pulsar "Sign In Again". Ese servidor no ve tu
-  Apple ID ni tu contrasena, solo los datos de maquina del anisette.
+  Firma con certificado propio. En Signing -> Certificates subes un .p12, su
+  .mobileprovision y la contrasena del .p12; el panel comprueba que encajan y
+  los guarda cifrados. Al instalar un IPA eliges con que firmarlo: el Apple ID
+  gratuito de siempre (7 dias, refresco automatico, 3 apps) o el certificado.
+  Las apps firmadas con certificado se instalan igual, por la red y sin cable,
+  no entran en el refresco semanal y valen hasta que caduque el perfil. Lo que
+  ya tenias instalado con el Apple ID sigue como estaba.
 
-  Cada dispositivo admite ahora dos IPs, una principal y una secundaria. El
-  panel prueba la principal y, si no contesta en 3 segundos, la secundaria:
-  pon la de casa y la de Tailscale y el iPhone se encuentra tanto en tu Wi-Fi
-  como en cualquier otra con Tailscale encendido. La ficha del dispositivo
-  dice cual de las dos ha contestado. Con datos moviles sigue sin funcionar:
-  iOS cierra el puerto y eso no se arregla desde el servidor.
+  Dos avisos que el panel tambien ensena: el perfil solo sirve para los
+  iPhone cuyo UDID lleva dentro, y si su App ID no es un comodin todas las
+  apps se instalan bajo ese mismo identificador, asi que cada una sustituye a
+  la anterior.
 
-  En Accounts hay un boton "Sign In Again" por cuenta para cuando Apple
-  caduca la sesion: pide solo la contrasena (y el codigo si hace falta) y
-  cambia el token sin tocar equipo, certificados ni apps.
+  Panel nuevo, con el diseno hecho en Stitch: barra lateral, Dashboard con
+  tarjetas por dispositivo, zona para soltar el IPA, una columna que dice con
+  que esta firmada cada app y animaciones al cambiar de pagina y al avanzar
+  una instalacion. La pagina Accounts pasa a llamarse Signing.
 
-  Las imagenes se descargan ya compiladas de ghcr.io: actualizar no
-  requiere compilar nada en el NAS.
 developer: Ismaeloul
 website: https://github.com/Ismaeloul
 dependencies: []
